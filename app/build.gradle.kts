@@ -34,14 +34,9 @@ android {
         }
     }
 
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = false
-        }
-    }
+    // One APK for every phone (64-bit and older 32-bit), so each release has a single download.
+    defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } }
+
 
     buildTypes {
         release {

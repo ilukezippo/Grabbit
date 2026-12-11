@@ -126,7 +126,7 @@ Everything that changed is in the [changelog](CHANGELOG.md).
 
 > Play Protect may say it hasn't seen the app before. Tap **More details → Install anyway**. Grabbit is built from the source code in this repository.
 
-**Requirements:** Android 7.0 or newer, 64-bit (almost every phone from the last 6 years).
+**Requirements:** Android 7.0 or newer. One APK works on every phone.
 
 ## Build from source
 
