@@ -1,13 +1,13 @@
 # Changelog
 
-## 1.2 (in testing)
-- Reddit pictures and galleries download again: the app now finds the real full-size picture, and falls back to Reddit's own largest copy if the original is refused.
+## 1.2 — 2026-12-11
 
 - **Reddit works without signing in.** Reddit blocks yt-dlp on phones ("Account authentication is required"), so Grabbit reads the post through its built-in browser: first Reddit's data feed, then the post page, and if both are refused it opens the post as a real visit so Reddit's browser check runs. Videos with sound, galleries, pictures, crossposts and share links (`/s/…`, `v.redd.it`)
+- **Reddit pictures and galleries** download at full size: Grabbit finds the real original picture, and falls back to Reddit's own largest copy if the original is refused
 - **Accounts:** sign in to Instagram, Reddit, X, Facebook or TikTok in Settings for things that need your account; logins stay on the phone. The Instagram sign-in carries over
 - When a site wants you signed in, the message names it and offers **Sign in to …**, then retries by itself
-- **Fixed:** pictures from Reddit (and other sites whose file servers refuse plain downloads) failed with *HTTP 403*. Grabbit now asks like a browser (same identity, the post as referrer, the browser's cookies), and if still refused, downloads the file through its built-in browser
-- Test builds are named *1.2 test 1, 2, 3…*; the update check knows 1.2 is newer than any of them
+- **Fixed:** pictures from sites whose file servers refuse plain downloads failed with *HTTP 403*. Grabbit now asks like a browser, and if still refused, downloads the file through its built-in browser
+- Test builds are named *1.2 test 1, 2, 3…*; the update check knows a release is newer than any of its tests
 
 ## 1.1 — 2026-11-23
 

@@ -57,14 +57,12 @@ Most "free" video downloaders for Android are stuffed with ads, trackers and pop
 
 Everything is saved to **Download/Grabbit** and listed in the **Downloads** tab, where you can open, share, retry or remove it.
 
-## What's new in 1.1
+## What's new in 1.2
 
-- **Faster downloads:** several connections per file and 8 pieces at once for streamed videos, with an automatic fallback if a site doesn't like it
-- **Convert pictures** to JPG, PNG, WebP or PDF, and videos/songs to MP3, MP4, GIF and more, several at once from Downloads
-- **Edit mode in Downloads:** select several to convert, clear from the list, or delete from the phone
-- **Record from anywhere:** a Record button in the notification shade, a Quick Settings tile, and a countdown
-- **Ask or download right away** with your saved quality and format
-- **Instagram stories** through your own sign-in, and a short **walkthrough** on first launch
+- **Reddit without signing in:** videos with sound, full-size pictures, galleries, crossposts and share links
+- **Accounts:** sign in to Instagram, Reddit, X, Facebook or TikTok in Settings for things that need your account. Logins stay on your phone
+- **Clear sign-in messages:** when a site wants you signed in, Grabbit says which one, offers **Sign in**, and retries by itself
+- **Fixed:** pictures that failed with *HTTP 403* on some sites now download
 
 Everything that changed is in the [changelog](CHANGELOG.md).
 

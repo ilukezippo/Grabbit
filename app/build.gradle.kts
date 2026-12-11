@@ -19,8 +19,8 @@ android {
         applicationId = "com.ilukezippo.grabbit"
         minSdk = 24
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.2-test5"
+        versionCode = 15
+        versionName = "1.2"
     }
 
     signingConfigs {
