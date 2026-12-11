@@ -197,4 +197,5 @@
     <string name="err_still_blocked">%s still refused, even signed in. The post may be private or deleted, or the site is blocking downloads right now. Try again later, or update the engine in Settings.</string>
     <string name="err_reddit_text">This Reddit post is text only: there\'s no video or picture to download.</string>
     <string name="err_reddit_blocked">Reddit is refusing this post to visitors who aren\'t signed in. Sign in to Reddit once and Grabbit will try again. If it still fails, please send a screenshot of this message.</string>
+    <string name="err_refused">The site refused the download (HTTP %d). Try again in a minute; if it keeps happening, sign in to the site in Settings → Accounts.</string>
 </resources>

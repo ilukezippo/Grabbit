@@ -8,6 +8,10 @@ object Http {
     const val DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     const val MOBILE_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
+    /** The phone's real browser identity (WebView's, without the "; wv" marker). */
+    fun browserUa(ctx: android.content.Context): String =
+        runCatching { android.webkit.WebSettings.getDefaultUserAgent(ctx).replace("; wv", "") }.getOrDefault(MOBILE_UA)
+
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)

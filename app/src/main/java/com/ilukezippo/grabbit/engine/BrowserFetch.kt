@@ -33,14 +33,33 @@ object BrowserFetch {
     private val pending = ConcurrentHashMap<Int, CompletableDeferred<Response>>()
     private val ids = AtomicInteger()
 
+    /** A file being written from the browser, piece by piece. */
+    private class Sink(val out: java.io.OutputStream, val onProgress: (Long, Long) -> Unit) {
+        val done = CompletableDeferred<Pair<Int, String>>()
+        var written = 0L
+    }
+    private val sinks = ConcurrentHashMap<Int, Sink>()
+
     private class Bridge {
         @JavascriptInterface fun done(id: Int, status: Int, url: String, body: String) { pending.remove(id)?.complete(Response(status, url, body)) }
-        @JavascriptInterface fun fail(id: Int, message: String) { pending.remove(id)?.completeExceptionally(IllegalStateException(message)) }
+        @JavascriptInterface fun fail(id: Int, message: String) {
+            pending.remove(id)?.completeExceptionally(IllegalStateException(message))
+            sinks.remove(id)?.done?.completeExceptionally(IllegalStateException(message))
+        }
+        @JavascriptInterface fun chunk(id: Int, b64: String, total: Double) {
+            val s = sinks[id] ?: return
+            try {
+                val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+                s.out.write(bytes); s.written += bytes.size
+                s.onProgress(s.written, total.toLong())
+            } catch (e: Exception) { sinks.remove(id)?.done?.completeExceptionally(e) }
+        }
+        @JavascriptInterface fun end(id: Int, status: Int, contentType: String) { sinks.remove(id)?.done?.complete(status to contentType) }
     }
 
-    /** Opens a tiny page on [newOrigin] (same origin = fetch() carries that site's cookies). */
+    /** Opens a tiny page on [newOrigin] (same origin = fetch() carries that site's cookies). [anyPage]: accept wherever it lands (some file servers redirect pages elsewhere). */
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-    private suspend fun goTo(ctx: Context, newOrigin: String) {
+    private suspend fun goTo(ctx: Context, newOrigin: String, anyPage: Boolean = false) {
         if (origin == newOrigin) return
         val loaded = CompletableDeferred<Unit>()
         withContext(Dispatchers.Main) {
@@ -55,7 +74,7 @@ object BrowserFetch {
                 web = v
             }
             w.webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView, url: String) { if (url.startsWith(newOrigin)) loaded.complete(Unit) }
+                override fun onPageFinished(view: WebView, url: String) { if (anyPage || url.startsWith(newOrigin)) loaded.complete(Unit) }
             }
             w.loadUrl(newOrigin + "robots.txt")
         }
@@ -133,5 +152,40 @@ object BrowserFetch {
             loaded.complete(Unit)
         }
         loaded.await()
+    }
+
+    /**
+     * Downloads [url] with the browser itself into [out], in pieces (for file servers that refuse
+     * plain HTTP clients). Returns (HTTP status, content type).
+     */
+    suspend fun download(ctx: Context, url: String, out: java.io.File, onProgress: (Long, Long) -> Unit): Pair<Int, String> = lock.withLock {
+        val u = android.net.Uri.parse(url)
+        val fileOrigin = "${u.scheme}://${u.host}/"
+        try { goTo(ctx, fileOrigin, anyPage = true) } catch (e: Exception) { this.origin = null; throw e }
+        this.origin = null // we may have landed elsewhere; fetch() reloads its own origin next time
+        val id = ids.incrementAndGet()
+        val sink = Sink(out.outputStream().buffered(), onProgress)
+        sinks[id] = sink
+        val js = """
+            (function(){
+              fetch(${JSONObject.quote(url)}, {credentials:'same-origin'}).then(function(r){
+                var total = +(r.headers.get('content-length') || 0), ct = r.headers.get('content-type') || '';
+                if (!r.ok || !r.body) { GrabbitWeb.end($id, r.status, ct); return; }
+                var rd = r.body.getReader();
+                function pump(){ return rd.read().then(function(x){
+                  if (x.done) { GrabbitWeb.end($id, r.status, ct); return; }
+                  var a = x.value, s = '', CH = 0x8000;
+                  for (var i = 0; i < a.length; i += CH) s += String.fromCharCode.apply(null, a.subarray(i, i + CH));
+                  GrabbitWeb.chunk($id, btoa(s), total);
+                  return pump();
+                }); }
+                return pump();
+              }).catch(function(e){ GrabbitWeb.fail($id, String(e)); });
+            })();
+        """.trimIndent()
+        try {
+            withContext(Dispatchers.Main) { web?.evaluateJavascript(js, null) }
+            withTimeout(10 * 60_000) { sink.done.await() }
+        } finally { sinks.remove(id); runCatching { sink.out.close() } }
     }
 }
