@@ -265,6 +265,8 @@ object Downloads {
                 .fold({ File(tmp, "$base.mp4").also { out.renameTo(it) } }, { File(tmp, "$base.ts").also { src.renameTo(it) } })
         }
 
+    private class Refused(val code: Int) : Exception("HTTP $code")
+
     private suspend fun fetchDirect(app: GrabbitApp, task: DownloadTask, tmp: File): List<File> {
         val items = task.spec.direct
         val base = FileNames.sanitize(task.spec.title, 60)
@@ -274,40 +276,53 @@ object Downloads {
                 val part = if (total > 0) done.toFloat() / total else 0f
                 set(task.id) { it.copy(progress = (i + part) / items.size * 100f, detail = "${i + 1}/${items.size}") }
             }
-            fun nameFor(ct: String?) = extFor(ct, item.url, item.isVideo).let { ext -> if (items.size > 1) "$base (${i + 1}).$ext" else "$base.$ext" }
-            // Ask like a browser would: same identity, the post as referrer, the browser's cookies for that server.
-            val req = Request.Builder().url(item.url)
-                .header("User-Agent", Http.browserUa(app))
-                .header("Accept", if (item.isVideo) "video/*,*/*;q=0.8" else "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
-                .header("Referer", task.spec.url.takeIf { it.startsWith("http") } ?: item.url)
-                .apply { android.webkit.CookieManager.getInstance().getCookie(item.url)?.let { header("Cookie", it) } }
-                .build()
-            Http.client.newCall(req).execute().use { r ->
-                if (r.code == 401 || r.code == 403 || r.code == 429) {
-                    // The file server refuses plain downloads: let the built-in browser download it.
-                    val tmpFile = File(tmp, "browser_$i.part")
-                    val (status, ct) = BrowserFetch.download(app, item.url, tmpFile) { d, t -> progress(d, t) }
-                    if (status !in 200..299 || tmpFile.length() == 0L) { tmpFile.delete(); error(app.getString(R.string.err_refused, status)) }
-                    return@mapIndexed File(tmp, nameFor(ct)).also { tmpFile.renameTo(it) }
-                }
-                if (!r.isSuccessful) error(app.getString(R.string.err_refused, r.code))
-                val body = r.body ?: error("Empty response")
-                val f = File(tmp, nameFor(r.header("Content-Type")))
-                val total = body.contentLength()
-                body.byteStream().use { input ->
-                    f.outputStream().use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        var done = 0L
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val n = input.read(buf); if (n < 0) break
-                            out.write(buf, 0, n); done += n
-                            progress(done, total)
-                        }
+            fun nameFor(ct: String?, url: String) = extFor(ct, url, item.isVideo).let { ext -> if (items.size > 1) "$base (${i + 1}).$ext" else "$base.$ext" }
+            // The original first, then the backups the site itself gave (e.g. Reddit's signed previews).
+            var last: Refused? = null
+            for (url in (listOf(item.url) + item.fallbacks).distinct()) {
+                try {
+                    return@mapIndexed fetchOne(app, task, url, item.isVideo, tmp, i, ::nameFor, progress)
+                } catch (e: Refused) { last = e }
+            }
+            error(app.getString(R.string.err_refused, last?.code ?: 0))
+        }
+    }
+
+    /** One file: asked like a browser would, and if refused, downloaded by the built-in browser. */
+    private suspend fun fetchOne(
+        app: GrabbitApp, task: DownloadTask, url: String, isVideo: Boolean, tmp: File, i: Int,
+        nameFor: (String?, String) -> String, progress: (Long, Long) -> Unit,
+    ): File {
+        val req = Request.Builder().url(url)
+            .header("User-Agent", Http.browserUa(app))
+            .header("Accept", if (isVideo) "video/*,*/*;q=0.8" else "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            .header("Referer", task.spec.url.takeIf { it.startsWith("http") } ?: url)
+            .apply { android.webkit.CookieManager.getInstance().getCookie(url)?.let { header("Cookie", it) } }
+            .build()
+        Http.client.newCall(req).execute().use { r ->
+            if (r.code == 401 || r.code == 403 || r.code == 429) {
+                val tmpFile = File(tmp, "browser_$i.part")
+                val (status, ct) = runCatching { BrowserFetch.download(app, url, tmpFile, progress) }.getOrElse { r.code to "" }
+                if (status !in 200..299 || tmpFile.length() == 0L) { tmpFile.delete(); throw Refused(status) }
+                return File(tmp, nameFor(ct, url)).also { tmpFile.renameTo(it) }
+            }
+            if (!r.isSuccessful) throw Refused(r.code)
+            val body = r.body ?: throw Refused(r.code)
+            val f = File(tmp, nameFor(r.header("Content-Type"), url))
+            val total = body.contentLength()
+            body.byteStream().use { input ->
+                f.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    var done = 0L
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val n = input.read(buf); if (n < 0) break
+                        out.write(buf, 0, n); done += n
+                        progress(done, total)
                     }
                 }
-                f
             }
+            return f
         }
     }
 

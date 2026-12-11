@@ -271,6 +271,13 @@ class RedditPageTest {
         assertEquals(listOf(false, false, true), m.items.map { it.isVideo })
     }
 
+    @Test fun galleryOriginalsDropTheTitlePartAndKeepTheLargestPreviewAsBackup() {
+        val m = RedditPage.parse(page("page_gallery_slug")) as RedditMedia.Files
+        assertEquals(listOf("https://i.redd.it/k3j9x2abcd1e1.png", "https://i.redd.it/p9q8r7stuv2e1.jpg"), m.items.map { it.url })
+        assertEquals(listOf("https://preview.redd.it/all-my-xbox-ports-v0-k3j9x2abcd1e1.png?width=1080&format=png&auto=webp&s=s1080"), m.items[0].fallbacks)
+        assertEquals(listOf("https://preview.redd.it/all-my-xbox-ports-v0-p9q8r7stuv2e1.jpg?width=640&format=pjpg&auto=webp&s=bbb"), m.items[1].fallbacks)
+    }
+
     @Test fun singleImageAndLinkPosts() {
         assertEquals(listOf("https://i.redd.it/sunset.jpeg"), (RedditPage.parse(page("page_image")) as RedditMedia.Files).items.map { it.url })
         assertEquals(RedditMedia.External("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), RedditPage.parse(page("page_link")))

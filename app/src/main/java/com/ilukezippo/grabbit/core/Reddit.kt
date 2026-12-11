@@ -28,8 +28,8 @@ sealed interface RedditLink {
     }
 }
 
-/** One file to fetch directly. */
-data class RedditFile(val url: String, val isVideo: Boolean, val thumb: String?)
+/** One file to fetch directly; [fallbacks] are tried in order if [url] is refused. */
+data class RedditFile(val url: String, val isVideo: Boolean, val thumb: String?, val fallbacks: List<String> = emptyList())
 
 sealed interface RedditMedia {
     /** A Reddit-hosted video: [streamUrl] is the HLS playlist, which carries the sound. */
@@ -74,9 +74,10 @@ object RedditPost {
                 val s = m.optJSONObject("s") ?: return@mapNotNull null
                 val mp4 = s.optString("mp4").ifBlank { null }
                 val img = s.optString("u").ifBlank { s.optString("gif") }.ifBlank { null }
+                val previews = m.optJSONArray("p")?.let { p -> (p.length() - 1 downTo 0).mapNotNull { p.optJSONObject(it)?.optString("u")?.ifBlank { null } } } ?: emptyList()
                 when {
-                    mp4 != null -> RedditFile(mp4, true, img)
-                    img != null -> RedditFile(img, false, img)
+                    mp4 != null -> RedditFile(mp4, true, img, listOfNotNull(img))
+                    img != null -> RedditFile(img, false, img, previews)
                     else -> null
                 }
             }
@@ -123,14 +124,20 @@ object RedditPage {
         if (type == "gallery") {
             val carousel = Regex("""<gallery-carousel[\s\S]*?</gallery-carousel>""").find(html)?.value ?: html
             val seen = LinkedHashMap<String, RedditFile>()
-            Regex("""<img[^>]*\ssrc="(https://preview\.redd\.it/([^"?]+)[^"]*)"""").findAll(carousel).forEach { m ->
-                val name = m.groupValues[2]
+            Regex("""<img\b[^>]*>""").findAll(carousel).forEach { tag ->
+                val img = tag.value
+                val src = attr(img, "src")?.takeIf { "preview.redd.it/" in it } ?: return@forEach
+                val file = src.substringAfter("preview.redd.it/").substringBefore('?')
+                // Preview names carry the title: "all-my-xbox-ports-v0-k3j9x2.png"; the original is "k3j9x2.png".
+                val name = file.substringAfterLast("-v0-")
                 if (name in seen) return@forEach
-                val full = unescape(m.groupValues[1])
-                val animated = "format=mp4" in full || name.endsWith(".gif", true)
-                // preview.redd.it/<name> is a resized copy; i.redd.it/<name> is the original.
-                seen[name] = if (animated) RedditFile("https://i.redd.it/$name?format=mp4", true, "https://i.redd.it/$name")
-                    else RedditFile("https://i.redd.it/$name", false, "https://i.redd.it/$name")
+                // Largest picture this page offers (signed by Reddit, so it always opens): a backup for the original.
+                val biggest = attr(img, "srcset")?.split(',')?.map { it.trim() }
+                    ?.mapNotNull { e -> e.substringBeforeLast(' ').takeIf { it.startsWith("http") }?.let { it to (e.substringAfterLast(' ').removeSuffix("w").toIntOrNull() ?: 0) } }
+                    ?.maxByOrNull { it.second }?.first ?: src
+                val animated = "format=mp4" in src || name.endsWith(".gif", true)
+                seen[name] = if (animated) RedditFile("https://i.redd.it/$name?format=mp4", true, "https://i.redd.it/$name", listOf(biggest))
+                    else RedditFile("https://i.redd.it/$name", false, biggest, listOf(biggest))
             }
             if (seen.isNotEmpty()) return RedditMedia.Files(seen.values.toList(), title, author)
         }

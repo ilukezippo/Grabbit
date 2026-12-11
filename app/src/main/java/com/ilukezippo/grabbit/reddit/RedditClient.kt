@@ -86,7 +86,7 @@ object RedditClient {
         }
         is RedditMedia.Files -> MediaInfo(
             url, m.title, m.items.first().thumb, 0, m.author?.let { "u/$it" }, "Reddit", emptyList(), false, m.items.size,
-            m.items.map { DirectItem(it.url, it.isVideo, it.thumb) },
+            m.items.map { DirectItem(it.url, it.isVideo, it.thumb, it.fallbacks) },
         )
         is RedditMedia.External -> external(m.url)
         RedditMedia.Nothing -> throw ResolveException(ctx.getString(R.string.err_reddit_text))

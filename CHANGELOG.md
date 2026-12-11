@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.2 (in testing)
+- Reddit pictures and galleries download again: the app now finds the real full-size picture, and falls back to Reddit's own largest copy if the original is refused.
 
 - **Reddit works without signing in.** Reddit blocks yt-dlp on phones ("Account authentication is required"), so Grabbit reads the post through its built-in browser: first Reddit's data feed, then the post page, and if both are refused it opens the post as a real visit so Reddit's browser check runs. Videos with sound, galleries, pictures, crossposts and share links (`/s/…`, `v.redd.it`)
 - **Accounts:** sign in to Instagram, Reddit, X, Facebook or TikTok in Settings for things that need your account; logins stay on the phone. The Instagram sign-in carries over

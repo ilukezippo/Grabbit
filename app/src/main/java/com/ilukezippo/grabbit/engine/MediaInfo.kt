@@ -4,7 +4,7 @@ import com.ilukezippo.grabbit.core.FormatSelector
 import org.json.JSONObject
 
 /** A single direct file to fetch (used for images and for Instagram/X API results). */
-data class DirectItem(val url: String, val isVideo: Boolean, val thumb: String? = null)
+data class DirectItem(val url: String, val isVideo: Boolean, val thumb: String? = null, val fallbacks: List<String> = emptyList())
 
 data class MediaInfo(
     val url: String,
