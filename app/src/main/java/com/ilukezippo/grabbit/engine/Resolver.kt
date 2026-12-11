@@ -39,10 +39,11 @@ object Resolver {
         if (ig is IgTarget.Story && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login_stories), "instagram")
 
         // Reddit: read the post through the browser; yt-dlp gets a bot check on phones.
+        var redditError: Throwable? = null
         RedditLink.parse(url)?.let { link ->
             try {
                 return@withContext RedditClient.resolve(ctx, url, link) { other -> resolve(ctx, other) }
-            } catch (e: ResolveException) { throw e } catch (_: Throwable) { /* fall back to yt-dlp below */ }
+            } catch (e: ResolveException) { throw e } catch (e: Throwable) { redditError = e /* fall back to yt-dlp below */ }
         }
         Sites.forUrl(url)?.let { s -> if (SiteSessions.isSignedIn(ctx, s)) withContext(Dispatchers.Main) { SiteSessions.syncFromBrowser(ctx, s) } }
 
@@ -57,6 +58,12 @@ object Resolver {
         if (ig != null && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login), "instagram")
         if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null))
         val raw = ytError.message ?: ctx.getString(R.string.err_unsupported)
+        if (redditError != null) {
+            val reddit = Sites.byId("reddit")!!
+            val details = "\n\n(" + (redditError?.message ?: "") + " · yt-dlp: " + cleanError(raw).take(60) + ")"
+            if (SiteSessions.isSignedIn(ctx, reddit)) throw ResolveException(ctx.getString(R.string.err_still_blocked, reddit.name) + details)
+            throw ResolveException(ctx.getString(R.string.err_reddit_blocked) + details, reddit.id)
+        }
         if (Sites.isLoginError(raw)) {
             val site = Sites.forUrl(url)
             if (site == null) throw ResolveException(ctx.getString(R.string.err_needs_login_generic))

@@ -91,3 +91,57 @@ object RedditPost {
         return RedditMedia.External(url)
     }
 }
+
+/**
+ * Reads a post from Reddit's normal web page (the `<shreddit-post>` markup a browser shows).
+ * Used when Reddit refuses its `.json` answer to visitors who aren't signed in.
+ * Returns null when the page isn't a post (a block page, a login wall).
+ */
+object RedditPage {
+    private fun unescape(s: String) = s.replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
+    private fun attr(tag: String, name: String) = Regex("""\s$name="([^"]*)"""").find(tag)?.groupValues?.get(1)?.let(::unescape)
+
+    fun parse(html: String): RedditMedia? {
+        val post = Regex("""<shreddit-post\b[^>]*>""").find(html)?.value ?: return null
+        val title = attr(post, "post-title")?.ifBlank { null }
+            ?: Regex("""<meta property="og:title" content="([^"]*)"""").find(html)?.groupValues?.get(1)?.let(::unescape)?.substringBefore(" : r/")
+            ?: "reddit"
+        val author = attr(post, "author")?.ifBlank { null }
+        val type = attr(post, "post-type") ?: ""
+        val href = attr(post, "content-href") ?: ""
+        val poster = Regex("""<shreddit-player[^>]*\sposter="([^"]+)"""").find(html)?.groupValues?.get(1)?.let(::unescape)
+            ?: Regex("""<meta property="og:image" content="([^"]+)"""").find(html)?.groupValues?.get(1)?.let(::unescape)
+
+        val vid = Regex("""^https?://v\.redd\.it/([A-Za-z0-9]+)""").find(href)?.groupValues?.get(1)
+        if (type == "video" || vid != null) {
+            val src = Regex("""<shreddit-player[^>]*\ssrc="([^"]+\.m3u8[^"]*)"""").find(html)?.groupValues?.get(1)?.let(::unescape)
+                ?: Regex("""https://v\.redd\.it/[A-Za-z0-9]+/HLSPlaylist\.m3u8[^"'\s<]*""").find(html)?.value?.let(::unescape)
+                ?: vid?.let { "https://v.redd.it/$it/HLSPlaylist.m3u8" }
+            if (src != null) return RedditMedia.Video(src, title, author, poster, 0)
+        }
+
+        if (type == "gallery") {
+            val carousel = Regex("""<gallery-carousel[\s\S]*?</gallery-carousel>""").find(html)?.value ?: html
+            val seen = LinkedHashMap<String, RedditFile>()
+            Regex("""<img[^>]*\ssrc="(https://preview\.redd\.it/([^"?]+)[^"]*)"""").findAll(carousel).forEach { m ->
+                val name = m.groupValues[2]
+                if (name in seen) return@forEach
+                val full = unescape(m.groupValues[1])
+                val animated = "format=mp4" in full || name.endsWith(".gif", true)
+                // preview.redd.it/<name> is a resized copy; i.redd.it/<name> is the original.
+                seen[name] = if (animated) RedditFile("https://i.redd.it/$name?format=mp4", true, "https://i.redd.it/$name")
+                    else RedditFile("https://i.redd.it/$name", false, "https://i.redd.it/$name")
+            }
+            if (seen.isNotEmpty()) return RedditMedia.Files(seen.values.toList(), title, author)
+        }
+
+        if (Regex("""^https?://i\.redd\.it/""").containsMatchIn(href)) return RedditMedia.Files(listOf(RedditFile(href, false, href)), title, author)
+        if (type == "link" && href.startsWith("http") && RedditLink.idIn(href) == null) return RedditMedia.External(href)
+        if (type == "image") {
+            Regex("""<img[^>]*\sid="post-image"[^>]*\ssrc="([^"]+)"""").find(html)?.groupValues?.get(1)?.let(::unescape)?.let {
+                return RedditMedia.Files(listOf(RedditFile(it, false, it)), title, author)
+            }
+        }
+        return RedditMedia.Nothing
+    }
+}

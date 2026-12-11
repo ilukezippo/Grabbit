@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 — 2026-12-11
+
+- **Reddit:** when Reddit refuses its data feed to visitors who aren't signed in, Grabbit now reads the normal post page instead (the one a browser shows) and finds the video, gallery or picture there
+- If Reddit still refuses, the message shows what Reddit answered at each step, and offers *Sign in to Reddit*
+
 ## 1.2 — 2026-12-11
 
 - **Fixed: Reddit** said *Account authentication is required* for ordinary posts. Reddit sends a bot check to yt-dlp on phones, so Grabbit now reads the post through its built-in browser and downloads the video straight from Reddit's video server. Videos (with sound), galleries, pictures, crossposts and share links (`/s/…`, `v.redd.it`) work without signing in

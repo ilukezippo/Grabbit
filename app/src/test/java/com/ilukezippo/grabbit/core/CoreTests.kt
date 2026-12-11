@@ -238,3 +238,36 @@ class SitesTest {
         assertFalse(txt.contains("# Netscape")) // header is added once for the whole file
     }
 }
+
+class RedditPageTest {
+    private fun page(n: String) = javaClass.classLoader!!.getResource("reddit/$n.html")!!.readText()
+
+    @Test fun videoFromThePlayer() {
+        val m = RedditPage.parse(page("page_video")) as RedditMedia.Video
+        assertEquals("https://v.redd.it/abc123/HLSPlaylist.m3u8?a=1767&v=1&f=sd", m.streamUrl)
+        assertEquals("Cat learns to open the fridge", m.title)
+        assertEquals("catfan", m.author)
+        assertEquals("https://external-preview.redd.it/poster.jpg?auto=webp&s=1", m.thumbnail)
+    }
+
+    @Test fun videoWithoutPlayerBuildsThePlaylistLink() {
+        val m = RedditPage.parse(page("page_video_nosrc")) as RedditMedia.Video
+        assertEquals("https://v.redd.it/zzz999/HLSPlaylist.m3u8", m.streamUrl)
+        assertEquals("Clip & more", m.title)
+    }
+
+    @Test fun galleryGetsOriginalsOncePerPicture() {
+        val m = RedditPage.parse(page("page_gallery")) as RedditMedia.Files
+        assertEquals(listOf("https://i.redd.it/m2.png", "https://i.redd.it/m1.jpg", "https://i.redd.it/m3.gif?format=mp4"), m.items.map { it.url })
+        assertEquals(listOf(false, false, true), m.items.map { it.isVideo })
+    }
+
+    @Test fun singleImageAndLinkPosts() {
+        assertEquals(listOf("https://i.redd.it/sunset.jpeg"), (RedditPage.parse(page("page_image")) as RedditMedia.Files).items.map { it.url })
+        assertEquals(RedditMedia.External("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), RedditPage.parse(page("page_link")))
+    }
+
+    @Test fun blockedPageIsNull() {
+        assertNull(RedditPage.parse(page("page_blocked")))
+    }
+}
