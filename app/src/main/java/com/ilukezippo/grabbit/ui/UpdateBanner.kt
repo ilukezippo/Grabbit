@@ -41,7 +41,7 @@ fun UpdateBanner(u: AppUpdate) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.upd_title, u.version), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(stringResource(R.string.upd_desc, BuildConfigInfo.versionName(ctx)), color = G.muted, fontSize = 13.sp)
+                Text(stringResource(R.string.upd_desc, BuildConfigInfo.displayVersion(ctx)), color = G.muted, fontSize = 13.sp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

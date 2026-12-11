@@ -95,6 +95,15 @@ class VersionsTest {
         assertFalse(Versions.isNewer("1.0", "1.0.0"))
         assertFalse(Versions.isNewer("garbage", "1.0.1"))
     }
+    @Test fun testBuilds() {
+        assertTrue(Versions.isNewer("v1.2", "1.2-test4"))      // the release is newer than its tests
+        assertTrue(Versions.isNewer("1.2-test5", "1.2-test4"))
+        assertFalse(Versions.isNewer("v1.1", "1.2-test4"))     // testers aren't offered the older release
+        assertFalse(Versions.isNewer("1.2-test4", "1.2"))
+        assertTrue(Versions.isNewer("1.2-test1", "1.1"))
+        assertEquals("1.2 test 4", Versions.display("1.2-test4"))
+        assertEquals("1.1", Versions.display("1.1"))
+    }
     @Test fun picksApkForAbi() {
         val names = listOf("Grabbit-1.0.2-armv7.apk", "Grabbit-1.0.2-arm64.apk", "source.zip")
         assertEquals("Grabbit-1.0.2-arm64.apk", Versions.pickApk(names, "arm64-v8a"))

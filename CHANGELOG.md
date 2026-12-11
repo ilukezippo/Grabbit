@@ -1,19 +1,11 @@
 # Changelog
 
-## 1.2.2 — 2026-12-11
+## 1.2 (in testing)
 
-- **Reddit:** when Reddit refuses both its data feed and the post page (HTTP 403), Grabbit now opens the post as a real visit in its built-in browser, letting Reddit's browser check run, then reads the video or pictures from the page
-
-## 1.2.1 — 2026-12-11
-
-- **Reddit:** when Reddit refuses its data feed to visitors who aren't signed in, Grabbit now reads the normal post page instead (the one a browser shows) and finds the video, gallery or picture there
-- If Reddit still refuses, the message shows what Reddit answered at each step, and offers *Sign in to Reddit*
-
-## 1.2 — 2026-12-11
-
-- **Fixed: Reddit** said *Account authentication is required* for ordinary posts. Reddit sends a bot check to yt-dlp on phones, so Grabbit now reads the post through its built-in browser and downloads the video straight from Reddit's video server. Videos (with sound), galleries, pictures, crossposts and share links (`/s/…`, `v.redd.it`) work without signing in
-- **Accounts:** sign in to **Instagram, Reddit, X, Facebook or TikTok** in Settings for things that really need your account. Logins stay on the phone and are only sent to that site. Your Instagram sign-in carries over
-- When a site wants you signed in, the message says which site and offers **Sign in to …**; after signing in, Grabbit tries the link again by itself
+- **Reddit works without signing in.** Reddit blocks yt-dlp on phones ("Account authentication is required"), so Grabbit reads the post through its built-in browser: first Reddit's data feed, then the post page, and if both are refused it opens the post as a real visit so Reddit's browser check runs. Videos with sound, galleries, pictures, crossposts and share links (`/s/…`, `v.redd.it`)
+- **Accounts:** sign in to Instagram, Reddit, X, Facebook or TikTok in Settings for things that need your account; logins stay on the phone. The Instagram sign-in carries over
+- When a site wants you signed in, the message names it and offers **Sign in to …**, then retries by itself
+- Test builds are named *1.2 test 1, 2, 3…*; the update check knows 1.2 is newer than any of them
 
 ## 1.1 — 2026-11-23
 

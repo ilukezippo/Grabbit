@@ -97,8 +97,6 @@ Everything that changed is in the [changelog](CHANGELOG.md).
 - **Quality from 144p to 4K**, video in **MP4, MKV or WEBM**, audio in **MP3, M4A or OPUS**
 - **Photos too:** Instagram posts and carousels, X photo posts, direct image links, and the preview picture of any page
 - **Instagram stories and private posts:** sign in once inside Grabbit; the login stays on your phone and is only sent to Instagram
-- **Accounts for Reddit, X, Facebook and TikTok** too, for posts that need your login; a *Sign in to …* button appears when a site asks for it
-- **Reddit** videos with sound, galleries and pictures, no sign-in needed
 - **Share sheet:** Share → Grabbit from YouTube, Instagram, TikTok or any app opens a quick download sheet over it
 - **Live streams:** record YouTube Live, Twitch, TikTok Live and more at full quality, saved as MP4
 - **Screen recorder:** records the screen with the sound apps play (Android 10+), with a countdown, a floating bubble that shows the time and stops with a tap, a Record button in the notification shade and a Quick Settings tile

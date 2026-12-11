@@ -1,21 +1,27 @@
 package com.ilukezippo.grabbit.core
 
 object Versions {
-    private fun parts(v: String): List<Int>? {
-        val p = v.trim().removePrefix("v").removePrefix("V").split('.')
-        return p.map { it.toIntOrNull() ?: return null }
+    /** Version numbers plus the test number ("1.2-test4" → [1,2] + 4); a release counts as test ∞. */
+    private fun parts(v: String): Pair<List<Int>, Int>? {
+        val clean = v.trim().removePrefix("v").removePrefix("V")
+        val base = clean.substringBefore("-test")
+        val test = if ("-test" in clean) clean.substringAfter("-test").toIntOrNull() ?: return null else Int.MAX_VALUE
+        return base.split('.').map { it.toIntOrNull() ?: return null } to test
     }
 
-    /** True when [latest] is a higher version than [current] ("v1.0.2" > "1.0.1"). Unparseable → false. */
+    /** True when [latest] is a higher version than [current] ("v1.2" > "1.2-test4" > "1.1"). Unparseable → false. */
     fun isNewer(latest: String, current: String): Boolean {
-        val a = parts(latest) ?: return false
-        val b = parts(current) ?: return false
+        val (a, at) = parts(latest) ?: return false
+        val (b, bt) = parts(current) ?: return false
         for (i in 0 until maxOf(a.size, b.size)) {
             val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
             if (x != y) return x > y
         }
-        return false
+        return at > bt
     }
+
+    /** "1.2-test4" → "1.2 test 4" for showing in the app. */
+    fun display(v: String) = v.replace("-test", " test ")
 
     /** The APK asset that matches the phone's CPU (arm64 / armv7), else any APK. */
     fun pickApk(names: List<String>, abi: String): String? {

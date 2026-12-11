@@ -151,7 +151,7 @@ fun SettingsScreen() {
                     checking = true; checkMsg = null
                     scope.launch {
                         checkMsg = runCatching { Prefs(ctx).skippedUpdate = null; AppUpdater.check(ctx, force = true) }.fold(
-                            { if (it == null) ctx.getString(R.string.upd_latest, BuildConfigInfo.versionName(ctx)) else null },
+                            { if (it == null) ctx.getString(R.string.upd_latest, BuildConfigInfo.displayVersion(ctx)) else null },
                             { it.message ?: "Error" })
                         checking = false
                     }
@@ -182,7 +182,7 @@ fun SettingsScreen() {
         }
 
         Section(Icons.Rounded.Info, stringResource(R.string.about)) {
-            Text(stringResource(R.string.about_text, BuildConfigInfo.versionName(ctx)), color = G.muted, fontSize = 13.sp)
+            Text(stringResource(R.string.about_text, BuildConfigInfo.displayVersion(ctx)), color = G.muted, fontSize = 13.sp)
             TextButton({ TourState.show.value = true }) {
                 Icon(Icons.Rounded.PlayCircle, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.tour_replay))
             }
