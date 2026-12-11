@@ -50,6 +50,8 @@ object BrowserFetch {
                 v.settings.userAgentString = v.settings.userAgentString.replace("; wv", "")
                 CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
                 v.addJavascriptInterface(Bridge(), "GrabbitWeb")
+                // Give the off-screen browser a phone-sized viewport, so pages lay out and run as usual.
+                v.layout(0, 0, 1080, 2340)
                 web = v
             }
             w.webViewClient = object : WebViewClient() {
@@ -80,5 +82,56 @@ object BrowserFetch {
         """.trimIndent()
         withContext(Dispatchers.Main) { web?.evaluateJavascript(js, null) }
         try { withTimeout(30_000) { result.await() } } finally { pending.remove(id) }
+    }
+
+    /**
+     * Opens [url] as a real page visit (its scripts run, including bot checks), then waits up to
+     * [timeoutMs] for [readyJs] (a JavaScript expression) to be true and returns the page's HTML,
+     * or null if it never became ready. [titleOut] gets the page title (useful when it fails).
+     */
+    suspend fun visit(ctx: Context, url: String, readyJs: String, timeoutMs: Long = 20_000, titleOut: (String) -> Unit = {}): String? = lock.withLock {
+        withContext(Dispatchers.Main) {
+            val w = web ?: run { goToBlank(ctx); web!! }
+            w.webViewClient = WebViewClient()
+            w.loadUrl(url)
+        }
+        origin = null // the page is no longer robots.txt; the next fetch() reloads its origin
+        val deadline = System.currentTimeMillis() + timeoutMs
+        val probe = "(function(){try{return ($readyJs)?document.documentElement.outerHTML:'';}catch(e){return '';}})()"
+        while (System.currentTimeMillis() < deadline) {
+            kotlinx.coroutines.delay(700)
+            val html = evalString(probe)
+            if (!html.isNullOrEmpty()) return@withLock html
+        }
+        evalString("document.title")?.let(titleOut)
+        null
+    }
+
+    private suspend fun evalString(js: String): String? {
+        val d = CompletableDeferred<String?>()
+        withContext(Dispatchers.Main) {
+            val w = web ?: return@withContext d.complete(null).let { }
+            w.evaluateJavascript(js) { v -> d.complete(v) }
+        }
+        val raw = withTimeout(10_000) { d.await() } ?: return null
+        // evaluateJavascript returns a JSON value: a quoted string, or null.
+        return runCatching { org.json.JSONArray("[$raw]").optString(0, "") }.getOrNull()?.takeIf { it != "null" }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    private suspend fun goToBlank(ctx: Context) {
+        val loaded = CompletableDeferred<Unit>()
+        withContext(Dispatchers.Main) {
+            val v = WebView(ctx.applicationContext)
+            v.settings.javaScriptEnabled = true
+            v.settings.domStorageEnabled = true
+            v.settings.userAgentString = v.settings.userAgentString.replace("; wv", "")
+            CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
+            v.addJavascriptInterface(Bridge(), "GrabbitWeb")
+            v.layout(0, 0, 1080, 2340)
+            web = v
+            loaded.complete(Unit)
+        }
+        loaded.await()
     }
 }

@@ -59,6 +59,17 @@ object RedditClient {
                 steps += "page: no post on it"
             }
         } catch (e: ResolveException) { throw e } catch (e: Throwable) { steps += "page: ${e.message?.take(50)}" }
+
+        // 3. Open the post as a real visit, so Reddit's bot check runs in the browser, then read it.
+        try {
+            var title = ""
+            val target = if (id != null) "${ORIGIN}comments/$id/" else (link as RedditLink.Share).url
+            val html = BrowserFetch.visit(ctx, target, "document.querySelector('shreddit-post')") { title = it }
+            if (html != null) {
+                RedditPage.parse(html)?.let { return toInfo(ctx, url, it, external) }
+                steps += "view: no post on it"
+            } else steps += "view: no post after 20 s" + (if (title.isNotBlank()) " (\"${title.take(40)}\")" else "")
+        } catch (e: ResolveException) { throw e } catch (e: Throwable) { steps += "view: ${e.message?.take(50)}" }
         throw RedditSteps(steps)
     }
 

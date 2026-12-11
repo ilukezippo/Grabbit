@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 — 2026-12-11
+
+- **Reddit:** when Reddit refuses both its data feed and the post page (HTTP 403), Grabbit now opens the post as a real visit in its built-in browser, letting Reddit's browser check run, then reads the video or pictures from the page
+
 ## 1.2.1 — 2026-12-11
 
 - **Reddit:** when Reddit refuses its data feed to visitors who aren't signed in, Grabbit now reads the normal post page instead (the one a browser shows) and finds the video, gallery or picture there
