@@ -1,6 +1,8 @@
-package com.ilukezippo.grabbit.instagram
+package com.ilukezippo.grabbit.accounts
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebView
@@ -9,13 +11,17 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.ilukezippo.grabbit.R
 import com.ilukezippo.grabbit.core.NetscapeCookies
+import com.ilukezippo.grabbit.core.Sites
 
-/** Plain Instagram login page; once a session cookie appears it is stored locally and the screen closes. */
-class InstagramLoginActivity : AppCompatActivity() {
+/** The site's own sign-in page; once its session cookie appears, the login is saved on the phone and the screen closes. */
+class SiteLoginActivity : AppCompatActivity() {
+    private val site by lazy { Sites.byId(intent.getStringExtra(EXTRA_SITE) ?: "instagram") ?: Sites.all.first() }
+    private var done = false
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = getString(R.string.ig_login_title)
+        title = getString(R.string.sign_in_to, site.name)
         val cm = CookieManager.getInstance()
         cm.setAcceptCookie(true)
         val web = WebView(this)
@@ -28,26 +34,29 @@ class InstagramLoginActivity : AppCompatActivity() {
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = check()
         }
         setContentView(web)
-        web.loadUrl("https://www.instagram.com/accounts/login/")
+        web.loadUrl(site.loginUrl)
     }
 
-    private var done = false
     private fun check() {
         if (done) return
-        val header = CookieManager.getInstance().getCookie("https://www.instagram.com") ?: return
-        if (NetscapeCookies.value(header, "sessionid") == null) return
+        val header = CookieManager.getInstance().getCookie(site.cookieUrl) ?: return
+        if (NetscapeCookies.value(header, site.sessionCookie) == null) return
         done = true
-        // Give Instagram a moment to finish setting its cookies (csrftoken, ds_user_id…) before saving.
+        // Give the site a moment to finish setting its cookies before saving.
         window.decorView.postDelayed({ finishLogin() }, 2500)
     }
 
     private fun finishLogin() {
         CookieManager.getInstance().flush()
-        val header = CookieManager.getInstance().getCookie("https://www.instagram.com") ?: return
-        InstagramSession.save(this, header)
-        InstagramSession.saveUsername(this, NetscapeCookies.value(header, "ds_user_id")?.let { "id $it" })
-        Toast.makeText(this, R.string.ig_login_ok, Toast.LENGTH_SHORT).show()
+        val header = CookieManager.getInstance().getCookie(site.cookieUrl) ?: return
+        SiteSessions.save(this, site, header)
+        Toast.makeText(this, getString(R.string.signed_in_to, site.name), Toast.LENGTH_SHORT).show()
         setResult(RESULT_OK)
         finish()
+    }
+
+    companion object {
+        const val EXTRA_SITE = "site"
+        fun intent(ctx: Context, siteId: String) = Intent(ctx, SiteLoginActivity::class.java).putExtra(EXTRA_SITE, siteId)
     }
 }

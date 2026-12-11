@@ -160,3 +160,81 @@ class SpeedArgsTest {
         assertTrue(SpeedArgs.args(fast = true, aria2Ready = true, live = true).isEmpty())
     }
 }
+
+class RedditTest {
+    private fun fixture(n: String) = javaClass.classLoader!!.getResource("reddit/$n.json")!!.readText()
+
+    @Test fun recognisesRedditLinks() {
+        assertEquals(RedditLink.Post("1yf9hp8"), RedditLink.parse("https://www.reddit.com/r/aww/comments/1yf9hp8/cat_learns/"))
+        assertEquals(RedditLink.Post("1yf9hp8"), RedditLink.parse("https://old.reddit.com/comments/1yf9hp8"))
+        assertEquals(RedditLink.Post("1yf9hp8"), RedditLink.parse("https://redd.it/1yf9hp8"))
+        assertEquals(RedditLink.Post("1yf9hp8"), RedditLink.parse("https://www.reddit.com/r/aww/comments/1yf9hp8/comment/kx9/?utm_source=share"))
+        assertEquals(RedditLink.Share("https://www.reddit.com/r/aww/s/AbC123xyz"), RedditLink.parse("https://www.reddit.com/r/aww/s/AbC123xyz"))
+        assertEquals(RedditLink.Share("https://v.redd.it/abc123"), RedditLink.parse("https://v.redd.it/abc123"))
+        assertNull(RedditLink.parse("https://www.youtube.com/watch?v=1"))
+        assertNull(RedditLink.parse("https://www.reddit.com/r/aww/"))
+    }
+
+    @Test fun videoPostUsesHlsWithSound() {
+        val m = RedditPost.parse(fixture("video")) as RedditMedia.Video
+        assertEquals("https://v.redd.it/abc123/HLSPlaylist.m3u8?a=1&f=sd", m.streamUrl)
+        assertEquals("Cat learns to open the fridge", m.title)
+        assertEquals(31, m.durationSec)
+        assertEquals("https://preview.redd.it/big.jpg", m.thumbnail)
+    }
+
+    @Test fun galleryKeepsOrderAndAnimatedAsVideo() {
+        val m = RedditPost.parse(fixture("gallery")) as RedditMedia.Files
+        assertEquals(listOf("https://i.redd.it/m2.png", "https://i.redd.it/m1.jpg", "https://i.redd.it/m3.gif?format=mp4"), m.items.map { it.url })
+        assertEquals(listOf(false, false, true), m.items.map { it.isVideo })
+    }
+
+    @Test fun singleImage() {
+        val m = RedditPost.parse(fixture("image")) as RedditMedia.Files
+        assertEquals(listOf("https://i.redd.it/sunset.jpeg"), m.items.map { it.url })
+    }
+
+    @Test fun crosspostFollowsTheOriginal() {
+        assertEquals("https://v.redd.it/abc123/HLSPlaylist.m3u8?a=1&f=sd", (RedditPost.parse(fixture("cross")) as RedditMedia.Video).streamUrl)
+    }
+
+    @Test fun linkPostPointsElsewhere() {
+        assertEquals(RedditMedia.External("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), RedditPost.parse(fixture("link")))
+    }
+
+    @Test fun textPostHasNothing() {
+        assertEquals(RedditMedia.Nothing, RedditPost.parse(fixture("text")))
+    }
+}
+
+class SitesTest {
+    @Test fun findsSiteForLinks() {
+        assertEquals("reddit", Sites.forUrl("https://www.reddit.com/r/aww/comments/x/")?.id)
+        assertEquals("reddit", Sites.forUrl("https://v.redd.it/abc")?.id)
+        assertEquals("x", Sites.forUrl("https://twitter.com/a/status/1")?.id)
+        assertEquals("x", Sites.forUrl("https://x.com/a/status/1")?.id)
+        assertEquals("instagram", Sites.forUrl("https://www.instagram.com/p/x/")?.id)
+        assertEquals("facebook", Sites.forUrl("https://fb.watch/abc/")?.id)
+        assertEquals("facebook", Sites.forUrl("https://m.facebook.com/watch?v=1")?.id)
+        assertEquals("tiktok", Sites.forUrl("https://vm.tiktok.com/ZS123/")?.id)
+        assertNull(Sites.forUrl("https://www.youtube.com/watch?v=1"))
+        assertNull(Sites.forUrl("https://notreddit.com/x"))
+    }
+
+    @Test fun spotsLoginErrors() {
+        assertTrue(Sites.isLoginError("ERROR: [Reddit] 1yf9hp8: Account authentication is required. Use --cookies-from-browser or --cookies for the authentication."))
+        assertTrue(Sites.isLoginError("[instagram:story] x: You need to log in to access this content"))
+        assertTrue(Sites.isLoginError("This video is only available for registered users"))
+        assertTrue(Sites.isLoginError("Sign in to confirm your age"))
+        assertFalse(Sites.isLoginError("HTTP Error 404: Not Found"))
+        assertFalse(Sites.isLoginError("Unsupported URL: https://example.com"))
+    }
+
+    @Test fun cookieFileCoversEverySiteDomain() {
+        val x = Sites.byId("x")!!
+        val txt = Sites.netscape(x, "auth_token=abc; ct0=def", 2000000000L)
+        assertTrue(txt.contains(".x.com\tTRUE\t/\tTRUE\t2000000000\tauth_token\tabc"))
+        assertTrue(txt.contains(".twitter.com\tTRUE\t/\tTRUE\t2000000000\tct0\tdef"))
+        assertFalse(txt.contains("# Netscape")) // header is added once for the whole file
+    }
+}

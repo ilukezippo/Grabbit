@@ -45,7 +45,7 @@ object Engine {
 
     /** Adds options every yt-dlp call should have (cookies, UA niceties). */
     fun baseRequest(ctx: Context, url: String): YoutubeDLRequest = YoutubeDLRequest(url).apply {
-        InstagramSession.cookieFile(ctx)?.let { addOption("--cookies", it.absolutePath) }
+        com.ilukezippo.grabbit.accounts.SiteSessions.cookieFile(ctx)?.let { addOption("--cookies", it.absolutePath) }
         addOption("--no-mtime")
         addOption("--no-warnings")
     }

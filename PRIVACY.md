@@ -13,7 +13,7 @@ Only what you ask for:
 
 ## What stays on your phone
 
-- **Instagram sign-in.** If you sign in, Instagram's login cookies are kept in Grabbit's private app storage and are only sent to instagram.com. *Sign out* in Settings deletes them.
+- **Sign-ins (Instagram, Reddit, X, Facebook, TikTok).** If you sign in to a site in Settings → Accounts, its login cookies are kept in Grabbit's private app storage and are only sent to that site. *Sign out* deletes them for that site only.
 - **Downloads** are saved to `Download/Grabbit`. The download history is a small file in the app's private storage.
 - **Screen recordings** never leave your phone unless you share them.
 

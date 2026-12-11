@@ -30,7 +30,9 @@ import com.ilukezippo.grabbit.core.AudioFormat
 import com.ilukezippo.grabbit.core.VideoContainer
 import com.ilukezippo.grabbit.engine.Engine
 import com.ilukezippo.grabbit.engine.EngineState
-import com.ilukezippo.grabbit.instagram.InstagramLoginActivity
+import com.ilukezippo.grabbit.accounts.SiteLoginActivity
+import com.ilukezippo.grabbit.accounts.SiteSessions
+import com.ilukezippo.grabbit.core.Sites
 import com.ilukezippo.grabbit.instagram.InstagramSession
 import com.ilukezippo.grabbit.update.AppUpdater
 import kotlinx.coroutines.launch
@@ -51,8 +53,9 @@ fun SettingsScreen() {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     val scope = rememberCoroutineScope()
-    var igIn by remember { mutableStateOf(InstagramSession.isLoggedIn(ctx)) }
-    val igLogin = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { igIn = InstagramSession.isLoggedIn(ctx) }
+    // Bumped after signing in or out, so the Accounts rows re-read their state.
+    var accountsVersion by remember { mutableIntStateOf(0) }
+    val siteLogin = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { accountsVersion++ }
     val engine by Engine.state.collectAsStateWithLifecycle()
     var updating by remember { mutableStateOf(false) }
     var updateMsg by remember { mutableStateOf<String?>(null) }
@@ -118,14 +121,22 @@ fun SettingsScreen() {
             }
         }
 
-        Section(Icons.Rounded.CameraAlt, stringResource(R.string.set_instagram)) {
-            Text(stringResource(R.string.ig_desc), color = G.muted, fontSize = 13.sp)
-            if (igIn) Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.CheckCircle, null, tint = G.green); Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.ig_connected), Modifier.weight(1f))
-                TextButton({ InstagramSession.logout(ctx); igIn = false }) { Text(stringResource(R.string.ig_logout), color = G.red) }
-            } else GradientButton({ igLogin.launch(Intent(ctx, InstagramLoginActivity::class.java)) }, Modifier.fillMaxWidth()) {
-                Icon(Icons.Rounded.Login, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.ig_connect))
+        Section(Icons.Rounded.ManageAccounts, stringResource(R.string.set_accounts)) {
+            Text(stringResource(R.string.accounts_desc), color = G.muted, fontSize = 13.sp)
+            key(accountsVersion) {
+                Sites.all.forEach { site ->
+                    val signedIn = SiteSessions.isSignedIn(ctx, site)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Icon(if (signedIn) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, tint = if (signedIn) G.green else G.muted)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(site.name, fontSize = 15.sp)
+                            Text(stringResource(if (signedIn) R.string.ig_connected else R.string.not_signed_in), color = G.muted, fontSize = 12.sp)
+                        }
+                        if (signedIn) TextButton({ SiteSessions.signOut(ctx, site); accountsVersion++ }) { Text(stringResource(R.string.ig_logout), color = G.red) }
+                        else TextButton({ siteLogin.launch(SiteLoginActivity.intent(ctx, site.id)) }) { Text(stringResource(R.string.sign_in)) }
+                    }
+                }
             }
         }
 

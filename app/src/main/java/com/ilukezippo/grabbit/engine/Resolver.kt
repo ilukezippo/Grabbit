@@ -8,11 +8,16 @@ import com.ilukezippo.grabbit.instagram.InstagramClient
 import com.ilukezippo.grabbit.instagram.IgNoStories
 import com.ilukezippo.grabbit.instagram.IgStepsError
 import com.ilukezippo.grabbit.instagram.InstagramSession
+import com.ilukezippo.grabbit.accounts.SiteSessions
+import com.ilukezippo.grabbit.core.RedditLink
+import com.ilukezippo.grabbit.core.Sites
+import com.ilukezippo.grabbit.reddit.RedditClient
 import com.ilukezippo.grabbit.instagram.InstagramWeb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class ResolveException(message: String) : Exception(message)
+/** A message for the user; [signInSite] is a site id when signing in to it would help. */
+class ResolveException(message: String, val signInSite: String? = null) : Exception(message)
 
 /** Turns any link into something downloadable, trying the best source for each site. */
 object Resolver {
@@ -27,10 +32,19 @@ object Resolver {
                 igError = e
             }
             // Stories only exist behind the sign-in; yt-dlp can't do better than the browser did.
-            if (ig is IgTarget.Story) throw ResolveException(igMessage(ctx, igError, ig.username))
+            if (ig is IgTarget.Story) throw ResolveException(igMessage(ctx, igError, ig.username),
+                "instagram".takeIf { igError is InstagramWeb.IgHttpError && (igError.code == 401 || igError.code == 403) })
             withContext(Dispatchers.Main) { InstagramWeb.syncCookies(ctx) }
         }
-        if (ig is IgTarget.Story && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login_stories))
+        if (ig is IgTarget.Story && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login_stories), "instagram")
+
+        // Reddit: read the post through the browser; yt-dlp gets a bot check on phones.
+        RedditLink.parse(url)?.let { link ->
+            try {
+                return@withContext RedditClient.resolve(ctx, url, link) { other -> resolve(ctx, other) }
+            } catch (e: ResolveException) { throw e } catch (_: Throwable) { /* fall back to yt-dlp below */ }
+        }
+        Sites.forUrl(url)?.let { s -> if (SiteSessions.isSignedIn(ctx, s)) withContext(Dispatchers.Main) { SiteSessions.syncFromBrowser(ctx, s) } }
 
         val ytError = try {
             return@withContext Engine.info(ctx, url)
@@ -40,9 +54,16 @@ object Resolver {
         runCatching { Fallbacks.directFile(url) }.getOrNull()?.let { return@withContext it }
         if (ig == null) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
 
-        if (ig != null && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login))
+        if (ig != null && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login), "instagram")
         if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null))
-        throw ResolveException(cleanError(ytError.message ?: ctx.getString(R.string.err_unsupported)))
+        val raw = ytError.message ?: ctx.getString(R.string.err_unsupported)
+        if (Sites.isLoginError(raw)) {
+            val site = Sites.forUrl(url)
+            if (site == null) throw ResolveException(ctx.getString(R.string.err_needs_login_generic))
+            if (SiteSessions.isSignedIn(ctx, site)) throw ResolveException(ctx.getString(R.string.err_still_blocked, site.name))
+            throw ResolveException(ctx.getString(R.string.err_needs_login, site.name), site.id)
+        }
+        throw ResolveException(cleanError(raw))
     }
 
     private fun igMessage(ctx: Context, e: Throwable?, user: String?): String = when {

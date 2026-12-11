@@ -131,10 +131,7 @@ fun HomeScreen(vm: GrabViewModel, onQueued: () -> Unit) {
                     Toast.makeText(ctx, R.string.added_queue, Toast.LENGTH_SHORT).show()
                     onQueued()
                 }
-                is GrabState.Error -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(G.red.copy(alpha = .12f)).padding(14.dp)) {
-                    Icon(Icons.Rounded.ErrorOutline, null, tint = G.red); Spacer(Modifier.width(10.dp))
-                    Text(s.message, color = G.text, fontSize = 14.sp)
-                }
+                is GrabState.Error -> ErrorCard(s) { vm.grab() }
                 else -> FeatureGrid()
             }
         }

@@ -49,9 +49,7 @@ class ShareActivity : AppCompatActivity() {
                                 finish()
                             }
                             is GrabState.Error -> {
-                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(G.red.copy(alpha = .12f)).padding(14.dp)) {
-                                    Icon(Icons.Rounded.ErrorOutline, null, tint = G.red); Spacer(Modifier.width(10.dp)); Text(s.message)
-                                }
+                                ErrorCard(s) { vm.grab(vm.input.value) }
                                 OutlinedButton({ finish() }, Modifier.fillMaxWidth()) { Text(getString(R.string.cancel)) }
                             }
                             else -> Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {

@@ -198,4 +198,14 @@
     <string name="tour4_text">اضغط «تسجيل» في الإشعار أو زر الإعدادات السريعة، من أي تطبيق، مع الصوت وعدّ تنازلي.</string>
     <string name="tour5_title">اجعله على ذوقك</string>
     <string name="tour5_text">نزّل مباشرة بجودتك المفضلة، وسجّل الدخول إلى إنستغرام للقصص، وأبقِ التنزيل سريعًا.</string>
+    <string name="set_accounts">الحسابات</string>
+    <string name="accounts_desc">سجّل الدخول لتنزيل ما يحتاج حسابك: قصص إنستغرام والمنشورات الخاصة وبعض منشورات ريديت وفيديوهات إكس وفيسبوك. تبقى بيانات الدخول على هذا الجوال ولا تُرسل إلا لذلك الموقع.</string>
+    <string name="sign_in">تسجيل الدخول</string>
+    <string name="not_signed_in">غير مسجّل</string>
+    <string name="sign_in_to">تسجيل الدخول إلى %s</string>
+    <string name="signed_in_to">تم تسجيل الدخول إلى %s</string>
+    <string name="err_needs_login">يطلب %s تسجيل الدخول لهذا المحتوى. سجّل الدخول مرة واحدة وسيعيد Grabbit المحاولة.</string>
+    <string name="err_needs_login_generic">يطلب هذا الموقع تسجيل الدخول، ولا يستطيع Grabbit تسجيل الدخول إليه بعد.</string>
+    <string name="err_still_blocked">رفض %s حتى مع تسجيل الدخول. ربما المنشور خاص أو محذوف، أو أن الموقع يمنع التنزيل حاليًا. حاول لاحقًا أو حدّث المحرك من الإعدادات.</string>
+    <string name="err_reddit_text">منشور ريديت هذا نصّي فقط: لا يوجد فيديو أو صورة لتنزيلها.</string>
 </resources>

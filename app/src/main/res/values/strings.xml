@@ -186,4 +186,14 @@
     <string name="tour4_text">Tap Record in the notification or the Quick Settings tile, from any app, with sound and a countdown.</string>
     <string name="tour5_title">Make it yours</string>
     <string name="tour5_text">Download right away with your favourite quality, sign in to Instagram for stories, and keep downloads fast.</string>
+    <string name="set_accounts">Accounts</string>
+    <string name="accounts_desc">Sign in to download things that need your account: Instagram stories, private posts, some Reddit posts, X and Facebook videos. Logins stay on this phone and are only sent to that site.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="not_signed_in">Not signed in</string>
+    <string name="sign_in_to">Sign in to %s</string>
+    <string name="signed_in_to">Signed in to %s</string>
+    <string name="err_needs_login">%s wants you to be signed in for this. Sign in once, and Grabbit will try again.</string>
+    <string name="err_needs_login_generic">This site wants you to be signed in, and Grabbit can\'t sign in to it yet.</string>
+    <string name="err_still_blocked">%s still refused, even signed in. The post may be private or deleted, or the site is blocking downloads right now. Try again later, or update the engine in Settings.</string>
+    <string name="err_reddit_text">This Reddit post is text only: there\'s no video or picture to download.</string>
 </resources>

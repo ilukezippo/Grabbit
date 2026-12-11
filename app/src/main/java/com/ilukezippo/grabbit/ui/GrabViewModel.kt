@@ -19,7 +19,8 @@ sealed interface GrabState {
     data object Idle : GrabState
     data object Loading : GrabState
     data class Loaded(val info: MediaInfo) : GrabState
-    data class Error(val message: String) : GrabState
+    /** [signInSite]: a site id whose sign-in would fix this (shows a Sign in button). */
+    data class Error(val message: String, val signInSite: String? = null) : GrabState
     /** Downloaded straight away with the saved defaults; [label] like "1080p MP4". */
     data class Queued(val info: MediaInfo, val label: String) : GrabState
 }
@@ -51,7 +52,7 @@ class GrabViewModel(app: Application) : AndroidViewModel(app) {
                 } else GrabState.Loaded(info)
             } catch (e: Throwable) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                GrabState.Error(e.message ?: ctx.getString(R.string.err_unsupported))
+                GrabState.Error(e.message ?: ctx.getString(R.string.err_unsupported), (e as? com.ilukezippo.grabbit.engine.ResolveException)?.signInSite)
             }
         }
     }

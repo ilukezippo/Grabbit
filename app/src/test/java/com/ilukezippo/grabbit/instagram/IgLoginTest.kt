@@ -1,14 +1,18 @@
 package com.ilukezippo.grabbit.instagram
 
 import android.app.Application
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
-import androidx.compose.ui.geometry.Offset
+import com.ilukezippo.grabbit.accounts.SiteLoginActivity
+import com.ilukezippo.grabbit.ui.ErrorCard
+import com.ilukezippo.grabbit.ui.GrabState
 import com.ilukezippo.grabbit.ui.GrabbitTheme
 import com.ilukezippo.grabbit.ui.SettingsScreen
 import org.junit.Assert.assertEquals
@@ -25,25 +29,31 @@ import org.robolectric.annotation.Config
 class IgLoginTest {
     @get:Rule val rule = createAndroidComposeRule<androidx.appcompat.app.AppCompatActivity>()
 
-    @Test fun signInButtonOpensLoginScreen() {
+    @Test fun accountsListsEverySiteAndSignInOpensItsPage() {
         rule.setContent { GrabbitTheme { SettingsScreen() } }
-        rule.onNodeWithText("Sign in to Instagram").performScrollTo().performClick()
+        listOf("Instagram", "Reddit", "X (Twitter)", "Facebook", "TikTok").forEach { rule.onNodeWithText(it).performScrollTo() }
+        rule.onAllNodesWithText("Sign in")[1].performScrollTo().performClick() // second row = Reddit
         val next = shadowOf(rule.activity).nextStartedActivity
-        assertEquals(InstagramLoginActivity::class.java.name, next?.component?.className)
+        assertEquals(SiteLoginActivity::class.java.name, next?.component?.className)
+        assertEquals("reddit", next?.getStringExtra(SiteLoginActivity.EXTRA_SITE))
     }
 
-    @Test fun tappingEdgeOfButtonAlsoWorks() {
-        rule.setContent { GrabbitTheme { SettingsScreen() } }
-        val node = rule.onNodeWithText("Sign in to Instagram").performScrollTo()
-        val b = node.fetchSemanticsNode().boundsInRoot
+    @Test fun errorCardOffersSignInAndWholeButtonIsTappable() {
+        rule.setContent { GrabbitTheme { ErrorCard(GrabState.Error("Reddit wants you to be signed in", "reddit")) {} } }
+        val b = rule.onNodeWithText("Sign in to Reddit").fetchSemanticsNode().boundsInRoot
         val w = rule.onRoot().fetchSemanticsNode().size.width
-        // tap near the left end of the full-width gradient bar, well away from the label
-        rule.onRoot().performTouchInput { click(Offset(w * 0.12f, b.center.y)) }
+        rule.onRoot().performTouchInput { click(Offset(w * 0.08f, b.center.y)) } // near the edge, away from the label
         val next = shadowOf(rule.activity).nextStartedActivity
-        assertEquals(InstagramLoginActivity::class.java.name, next?.component?.className)
+        assertEquals(SiteLoginActivity::class.java.name, next?.component?.className)
+        assertEquals("reddit", next?.getStringExtra(SiteLoginActivity.EXTRA_SITE))
+    }
+
+    @Test fun errorCardWithoutSiteHasNoButton() {
+        rule.setContent { GrabbitTheme { ErrorCard(GrabState.Error("Not found")) {} } }
+        rule.onNodeWithText("Sign in", substring = true).assertDoesNotExist()
     }
 
     @Test fun loginActivityStarts() {
-        Robolectric.buildActivity(InstagramLoginActivity::class.java).setup()
+        Robolectric.buildActivity(SiteLoginActivity::class.java, SiteLoginActivity.intent(org.robolectric.RuntimeEnvironment.getApplication(), "reddit")).setup()
     }
 }

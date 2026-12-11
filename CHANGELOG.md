@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2 — 2026-12-11
+
+- **Fixed: Reddit** said *Account authentication is required* for ordinary posts. Reddit sends a bot check to yt-dlp on phones, so Grabbit now reads the post through its built-in browser and downloads the video straight from Reddit's video server. Videos (with sound), galleries, pictures, crossposts and share links (`/s/…`, `v.redd.it`) work without signing in
+- **Accounts:** sign in to **Instagram, Reddit, X, Facebook or TikTok** in Settings for things that really need your account. Logins stay on the phone and are only sent to that site. Your Instagram sign-in carries over
+- When a site wants you signed in, the message says which site and offers **Sign in to …**; after signing in, Grabbit tries the link again by itself
+
 ## 1.1 — 2026-11-23
 
 - **Faster downloads:** several connections per file (aria2c) and 8 pieces at once for streamed videos. YouTube and others limit each connection's speed, so this is much faster. If a site doesn't like it, Grabbit retries the normal way by itself. Turn it off in Settings → Download speed
