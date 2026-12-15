@@ -57,12 +57,18 @@ Most "free" video downloaders for Android are stuffed with ads, trackers and pop
 
 Everything is saved to **Download/Grabbit** and listed in the **Downloads** tab, where you can open, share, retry or remove it.
 
-## What's new in 1.2
+## What's new in 1.3
 
-- **Reddit without signing in:** videos with sound, full-size pictures, galleries, crossposts and share links
-- **Accounts:** sign in to Instagram, Reddit, X, Facebook or TikTok in Settings for things that need your account. Logins stay on your phone
-- **Clear sign-in messages:** when a site wants you signed in, Grabbit says which one, offers **Sign in**, and retries by itself
-- **Fixed:** pictures that failed with *HTTP 403* on some sites now download
+- **Works on newer phones:** on phones with 16 KB memory pages (Pixel 8 and later on Android 15+, and more phones from 2025 on) every download that needs FFmpeg failed: YouTube HD, TikTok, MP3 and the converter. Fixed
+- **Instagram sign-in works again**, through Instagram's computer website (the phone site sent you to the Instagram app and never signed you in). Private posts and stories download with your sign-in
+- **Instagram posts, reels and carousels without signing in**, in one quick request
+- **X pictures** are the post's own pictures, not the profile picture, including age-restricted posts when you're signed in
+- **Facebook pictures** download (with your Facebook sign-in), including share links
+- **Reddit share links from profiles** (`/u/…/s/…`) work
+- **TikTok** has a backup reader when the engine is refused
+- **The download engine updates itself** after installing and every few days, which fixes YouTube "HTTP 403"
+- Sign-in pages: Google/Apple sign-in buttons work, and pages no longer sit under the status bar
+- Downloads are named after the title shown in Grabbit
 
 Everything that changed is in the [changelog](CHANGELOG.md).
 

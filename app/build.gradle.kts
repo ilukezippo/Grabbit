@@ -19,8 +19,8 @@ android {
         applicationId = "com.ilukezippo.grabbit"
         minSdk = 24
         targetSdk = 35
-        versionCode = 27
-        versionName = "1.3-test12"
+        versionCode = 28
+        versionName = "1.3"
         if (project.hasProperty("emulatorTest")) versionNameSuffix = "-emu17"
     }
 

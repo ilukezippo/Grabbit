@@ -1,6 +1,19 @@
 # Changelog
 
-## 1.3 (in testing)
+## 1.3 — 2026-12-15
+
+- **Works on newer phones:** on phones with 16 KB memory pages (Pixel 8 and later on Android 15+, and more phones from 2025 on) every download that needs FFmpeg failed: YouTube HD, TikTok, MP3 and the converter. Fixed
+- **Instagram sign-in works again**, through Instagram's computer website (the phone site sent you to the Instagram app and never signed you in). Private posts and stories download with your sign-in
+- **Instagram posts, reels and carousels without signing in**, in one quick request
+- **X pictures** are the post's own pictures, not the profile picture, including age-restricted posts when you're signed in
+- **Facebook pictures** download (with your Facebook sign-in), including share links
+- **Reddit share links from profiles** (`/u/…/s/…`) work
+- **TikTok** has a backup reader when the engine is refused
+- **The download engine updates itself** after installing and every few days, which fixes YouTube "HTTP 403"
+- Sign-in pages: Google/Apple sign-in buttons work, and pages no longer sit under the status bar
+- Downloads are named after the title shown in Grabbit
+
+### Details by test build
 
 **Test 12:**
 - **Instagram sign-in works.** Instagram's phone website won't finish a sign-in inside an app: after the robot check it sends you to the Instagram app ("Open Instagram" / "Get the full experience with the tablet app") and never signs you in. Grabbit now signs in through Instagram's computer website, and its browsers present themselves to Instagram as Chrome on a computer in every detail Instagram checks. Checked on the emulator: signed in, a private account's post and stories from two accounts were found
