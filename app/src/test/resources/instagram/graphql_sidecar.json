@@ -1,0 +1,1 @@
+{"data": {"xdt_shortcode_media": {"__typename": "XDTGraphSidecar", "is_video": false, "display_url": "https://x/cover.jpg", "owner": {"username": "shop"}, "edge_sidecar_to_children": {"edges": [{"node": {"is_video": false, "display_url": "https://x/a.jpg"}}, {"node": {"is_video": true, "display_url": "https://x/b.jpg", "video_url": "https://x/b.mp4"}}]}}}}

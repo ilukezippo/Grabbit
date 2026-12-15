@@ -25,7 +25,8 @@ object Resolver {
         val ig = InstagramIds.parse(url)
         val loggedIn = InstagramSession.isLoggedIn(ctx)
         var igError: Throwable? = null
-        if (ig != null && loggedIn) {
+        // Posts are tried without a sign-in too (public posts); stories need one.
+        if (ig is IgTarget.Post || (ig != null && loggedIn)) {
             try {
                 return@withContext InstagramClient(ctx).resolve(ig, url)
             } catch (e: Throwable) {
@@ -33,7 +34,7 @@ object Resolver {
             }
             // Stories only exist behind the sign-in; yt-dlp can't do better than the browser did.
             if (ig is IgTarget.Story) throw ResolveException(igMessage(ctx, igError, ig.username), "instagram".takeIf { needsSignIn(igError) })
-            withContext(Dispatchers.Main) { InstagramWeb.syncCookies(ctx) }
+            if (loggedIn) withContext(Dispatchers.Main) { InstagramWeb.syncCookies(ctx) }
         }
         if (ig is IgTarget.Story && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login_stories), "instagram")
 
@@ -54,8 +55,8 @@ object Resolver {
         runCatching { Fallbacks.directFile(url) }.getOrNull()?.let { return@withContext it }
         if (ig == null) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
 
-        if (ig != null && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login), "instagram")
         if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null), "instagram".takeIf { needsSignIn(igError) })
+        if (ig != null && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login), "instagram")
         val raw = ytError.message ?: ctx.getString(R.string.err_unsupported)
         if (redditError != null) {
             val reddit = Sites.byId("reddit")!!
@@ -72,11 +73,12 @@ object Resolver {
         throw ResolveException(cleanError(raw))
     }
 
-    private fun needsSignIn(e: Throwable?) = (e is IgStepsError && e.signedOut) ||
+    private fun needsSignIn(e: Throwable?) = (e is IgStepsError && (e.signedOut || e.notSignedIn)) ||
         (e is InstagramWeb.IgHttpError && (e.code == 401 || e.code == 403))
 
     private fun igMessage(ctx: Context, e: Throwable?, user: String?): String = when {
         e is IgStepsError && e.signedOut -> ctx.getString(R.string.err_ig_signed_out)
+        e is IgStepsError && e.notSignedIn -> ctx.getString(R.string.err_ig_login) + "\n\n(" + e.steps.joinToString(" · ") + ")"
         e is IgStepsError && e.isPost -> ctx.getString(R.string.err_ig_post_steps, e.steps.joinToString(" · "))
         e is IgStepsError -> ctx.getString(R.string.err_ig_story_steps, e.steps.joinToString(" · "))
         e is IgNoStories -> ctx.getString(R.string.err_ig_no_story, e.user)

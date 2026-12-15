@@ -335,3 +335,33 @@ class InstagramPageTest {
             InstagramPage.embed(page("embed_image_only")))
     }
 }
+
+class InstagramGraphqlTest {
+    private fun res(n: String) = javaClass.classLoader!!.getResource("instagram/$n")!!.readText()
+
+    @Test fun signedOutVideoAnswer() {
+        val p = InstagramPage.graphql(res("graphql_video.json"))!!
+        assertEquals(listOf(IgFile("https://scontent.cdninstagram.com/v/gq.mp4?a=1", true, "https://scontent.cdninstagram.com/v/gq.jpg")), p.files)
+        assertEquals("porter", p.owner)
+        assertEquals("Fridge tour", p.caption)
+        assertEquals(21, p.duration)
+    }
+
+    @Test fun signedOutCarouselAnswer() {
+        val p = InstagramPage.graphql(res("graphql_sidecar.json"))!!
+        assertEquals(listOf("https://x/a.jpg", "https://x/b.mp4"), p.files.map { it.url })
+        assertEquals("shop", p.owner)
+        assertNull(p.caption)
+    }
+
+    @Test fun privateOrMissingPostGivesNothing() {
+        assertNull(InstagramPage.graphql(res("graphql_null.json")))
+        assertNull(InstagramPage.graphql("<html>login</html>"))
+    }
+
+    @Test fun tokenFromThePage() {
+        assertEquals("AVq3_Xy-9zZ", InstagramPage.lsd(res("lsd_page.html")))
+        assertEquals("Ab12_cd-EF", InstagramPage.lsd(res("lsd_page2.html")))
+        assertNull(InstagramPage.lsd("<html></html>"))
+    }
+}

@@ -14,7 +14,7 @@ import org.json.JSONObject
 class IgNoStories(val user: String) : Exception("No active stories for @$user")
 
 /** Every way of reading a story or post failed; [steps] says what Instagram answered at each. */
-class IgStepsError(val steps: List<String>, val isPost: Boolean = false, val signedOut: Boolean = false) : Exception(steps.joinToString(" · "))
+class IgStepsError(val steps: List<String>, val isPost: Boolean = false, val signedOut: Boolean = false, val notSignedIn: Boolean = false) : Exception(steps.joinToString(" · "))
 
 /** Uses the signed-in web session to read posts, carousels (photos + videos) and stories. */
 class InstagramClient(private val ctx: Context) {
@@ -30,16 +30,24 @@ class InstagramClient(private val ctx: Context) {
         fun note(step: String, e: Throwable) {
             steps += "$step: " + ((e as? InstagramWeb.IgHttpError)?.code?.let { "HTTP $it" } ?: e.message?.take(60) ?: e.javaClass.simpleName)
         }
-        val site = com.ilukezippo.grabbit.core.Sites.byId("instagram")!!
-        val inBrowser = withContext(Dispatchers.Main) { com.ilukezippo.grabbit.accounts.SiteSessions.restoreToBrowser(ctx, site) }
-        if (!inBrowser) steps += "browser: not signed in"
-        // 1. Instagram's own API, as the signed-in browser.
+        // 1. Instagram's signed-out web query: one quick request, no browser, no account (public posts).
         try {
+            val p = InstagramPublic.post(ctx, shortcode)
+            val items = p.files.map { DirectItem(it.url, it.isVideo, it.thumb) }
+            return MediaInfo(url, p.caption ?: "${p.owner ?: "instagram"}_$shortcode", items.first().thumb, p.duration,
+                p.owner, "Instagram", emptyList(), false, items.size, items)
+        } catch (e: Throwable) { note("public", e) }
+        val site = com.ilukezippo.grabbit.core.Sites.byId("instagram")!!
+        val signedIn = InstagramSession.isLoggedIn(ctx)
+        val inBrowser = signedIn && withContext(Dispatchers.Main) { com.ilukezippo.grabbit.accounts.SiteSessions.restoreToBrowser(ctx, site) }
+        if (signedIn && !inBrowser) steps += "browser: not signed in"
+        // 2. Instagram's own API, as the signed-in browser (private posts you can see).
+        if (inBrowser) try {
             val item = api("media/${InstagramIds.shortcodeToMediaId(shortcode)}/info/").getJSONArray("items").getJSONObject(0)
             return postInfo(item, shortcode, url)
         } catch (e: Throwable) { note("api", e) }
-        // 2. The post page itself, opened like a person would; it carries the same data.
-        try {
+        // 3. The post page itself, opened like a person would; it carries the same data.
+        if (inBrowser) try {
             var title = ""
             val html = BrowserFetch.visit(ctx, "https://www.instagram.com/p/$shortcode/",
                 "document.documentElement.innerHTML.indexOf('xdt_api__v1__media__shortcode__web_info')>=0 || location.pathname.indexOf('/accounts/login')==0",
@@ -48,7 +56,7 @@ class InstagramClient(private val ctx: Context) {
             if (items != null) return postInfo(items.getJSONObject(0), shortcode, url)
             steps += "page: " + when { html == null -> "no post (${title.take(40)})"; "/accounts/login" in html.take(3000) || "Login" in html.take(500) -> "login"; else -> "no post data" }
         } catch (e: Throwable) { note("page", e) }
-        // 3. The public embed page: works for public posts even without a sign-in.
+        // 4. The public embed page: works for public posts even without a sign-in.
         try {
             val r = BrowserFetch.fetch(ctx, "https://www.instagram.com/", "https://www.instagram.com/p/$shortcode/embed/captioned/")
             val files = if (r.status in 200..299) InstagramPage.embed(r.body) else emptyList()
@@ -60,7 +68,7 @@ class InstagramClient(private val ctx: Context) {
             }
             steps += "embed: " + if (r.status in 200..299) "nothing" else "HTTP ${r.status}"
         } catch (e: Throwable) { note("embed", e) }
-        throw IgStepsError(steps, isPost = true, signedOut = !inBrowser)
+        throw IgStepsError(steps, isPost = true, signedOut = signedIn && !inBrowser, notSignedIn = !signedIn)
     }
 
     private fun postInfo(item: JSONObject, shortcode: String, url: String): MediaInfo {

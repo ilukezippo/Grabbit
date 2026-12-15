@@ -2,6 +2,7 @@
 
 ## 1.3 (in testing)
 
+- **Public Instagram posts without signing in, and much faster:** Grabbit first asks Instagram the way instagram.com does for someone who isn't signed in: one quick request, no built-in browser. Your sign-in is only used for private posts and stories
 - **Instagram posts are sturdier.** If Instagram's API refuses, Grabbit opens the post page in its built-in browser and reads it from there, then tries the public embed page (works for public posts even without a sign-in)
 - If Android or an update cleared the built-in browser's cookies, Grabbit puts your saved Instagram sign-in back by itself
 - "Sign in again" is shown only when the sign-in is really gone, with a **Sign in to Instagram** button; other failures say what Instagram answered at each step
