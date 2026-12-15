@@ -287,3 +287,51 @@ class RedditPageTest {
         assertNull(RedditPage.parse(page("page_blocked")))
     }
 }
+
+class NextTestBuildTest {
+    @Test fun firstTestOfTheNextVersionIsNewerThanTheRelease() {
+        assertTrue(Versions.isNewer("1.3-test1", "1.2"))
+        assertTrue(Versions.isNewer("1.3", "1.3-test1"))
+        assertFalse(Versions.isNewer("1.2", "1.3-test1"))
+    }
+}
+
+class InstagramPageTest {
+    private fun page(n: String) = javaClass.classLoader!!.getResource("instagram/$n.html")!!.readText()
+
+    @Test fun postPageGivesTheSameItemsAsTheApi() {
+        val items = InstagramPage.webInfoItems(page("page_post"))!!
+        assertEquals(1, items.length())
+        val m = items.getJSONObject(0)
+        assertEquals("porter", m.getJSONObject("user").getString("username"))
+        assertEquals("https://scontent.cdninstagram.com/o1/v/t16/video.mp4?efg=a&oh=b",
+            m.getJSONArray("video_versions").getJSONObject(0).getString("url"))
+    }
+
+    @Test fun carouselPageWithTrickyStrings() {
+        val items = InstagramPage.webInfoItems(page("page_carousel"))!!
+        assertEquals(2, items.getJSONObject(0).getJSONArray("carousel_media").length())
+    }
+
+    @Test fun loginPageHasNoItems() {
+        assertNull(InstagramPage.webInfoItems(page("page_login")))
+        assertTrue(InstagramPage.embed(page("page_login")).isEmpty())
+    }
+
+    @Test fun embedVideo() {
+        val e = InstagramPage.embed(page("embed_video"))
+        assertEquals(listOf(IgFile("https://scontent.cdninstagram.com/v/emb.mp4?a=1&b=2", true, "https://scontent.cdninstagram.com/v/emb.jpg")), e)
+        assertEquals("porter", InstagramPage.embedOwner(page("embed_video")))
+    }
+
+    @Test fun embedCarouselKeepsEveryPart() {
+        val e = InstagramPage.embed(page("embed_sidecar"))
+        assertEquals(listOf("https://x.cdninstagram.com/a.jpg", "https://x.cdninstagram.com/b.mp4"), e.map { it.url })
+        assertEquals(listOf(false, true), e.map { it.isVideo })
+    }
+
+    @Test fun embedWithOnlyAPicture() {
+        assertEquals(listOf(IgFile("https://scontent.cdninstagram.com/v/only.jpg?stp=dst&_nc=1", false, "https://scontent.cdninstagram.com/v/only.jpg?stp=dst&_nc=1")),
+            InstagramPage.embed(page("embed_image_only")))
+    }
+}

@@ -5,12 +5,16 @@ import com.ilukezippo.grabbit.core.IgTarget
 import com.ilukezippo.grabbit.core.InstagramIds
 import com.ilukezippo.grabbit.engine.DirectItem
 import com.ilukezippo.grabbit.engine.MediaInfo
+import com.ilukezippo.grabbit.core.InstagramPage
+import com.ilukezippo.grabbit.engine.BrowserFetch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class IgNoStories(val user: String) : Exception("No active stories for @$user")
 
-/** Every way of reading a story failed; [steps] says what Instagram answered at each. */
-class IgStepsError(val steps: List<String>) : Exception(steps.joinToString(" · "))
+/** Every way of reading a story or post failed; [steps] says what Instagram answered at each. */
+class IgStepsError(val steps: List<String>, val isPost: Boolean = false, val signedOut: Boolean = false) : Exception(steps.joinToString(" · "))
 
 /** Uses the signed-in web session to read posts, carousels (photos + videos) and stories. */
 class InstagramClient(private val ctx: Context) {
@@ -22,7 +26,44 @@ class InstagramClient(private val ctx: Context) {
     }
 
     private suspend fun post(shortcode: String, url: String): MediaInfo {
-        val item = api("media/${InstagramIds.shortcodeToMediaId(shortcode)}/info/").getJSONArray("items").getJSONObject(0)
+        val steps = mutableListOf<String>()
+        fun note(step: String, e: Throwable) {
+            steps += "$step: " + ((e as? InstagramWeb.IgHttpError)?.code?.let { "HTTP $it" } ?: e.message?.take(60) ?: e.javaClass.simpleName)
+        }
+        val site = com.ilukezippo.grabbit.core.Sites.byId("instagram")!!
+        val inBrowser = withContext(Dispatchers.Main) { com.ilukezippo.grabbit.accounts.SiteSessions.restoreToBrowser(ctx, site) }
+        if (!inBrowser) steps += "browser: not signed in"
+        // 1. Instagram's own API, as the signed-in browser.
+        try {
+            val item = api("media/${InstagramIds.shortcodeToMediaId(shortcode)}/info/").getJSONArray("items").getJSONObject(0)
+            return postInfo(item, shortcode, url)
+        } catch (e: Throwable) { note("api", e) }
+        // 2. The post page itself, opened like a person would; it carries the same data.
+        try {
+            var title = ""
+            val html = BrowserFetch.visit(ctx, "https://www.instagram.com/p/$shortcode/",
+                "document.documentElement.innerHTML.indexOf('xdt_api__v1__media__shortcode__web_info')>=0 || location.pathname.indexOf('/accounts/login')==0",
+                20_000) { title = it }
+            val items = html?.let { InstagramPage.webInfoItems(it) }
+            if (items != null) return postInfo(items.getJSONObject(0), shortcode, url)
+            steps += "page: " + when { html == null -> "no post (${title.take(40)})"; "/accounts/login" in html.take(3000) || "Login" in html.take(500) -> "login"; else -> "no post data" }
+        } catch (e: Throwable) { note("page", e) }
+        // 3. The public embed page: works for public posts even without a sign-in.
+        try {
+            val r = BrowserFetch.fetch(ctx, "https://www.instagram.com/", "https://www.instagram.com/p/$shortcode/embed/captioned/")
+            val files = if (r.status in 200..299) InstagramPage.embed(r.body) else emptyList()
+            if (files.isNotEmpty()) {
+                val owner = InstagramPage.embedOwner(r.body)
+                val items = files.map { DirectItem(it.url, it.isVideo, it.thumb) }
+                return MediaInfo(url, "${owner ?: "instagram"}_$shortcode", items.first().thumb, 0, owner, "Instagram",
+                    emptyList(), false, items.size, items)
+            }
+            steps += "embed: " + if (r.status in 200..299) "nothing" else "HTTP ${r.status}"
+        } catch (e: Throwable) { note("embed", e) }
+        throw IgStepsError(steps, isPost = true, signedOut = !inBrowser)
+    }
+
+    private fun postInfo(item: JSONObject, shortcode: String, url: String): MediaInfo {
         val carousel = item.optJSONArray("carousel_media")
         val items = if (carousel != null) (0 until carousel.length()).map { toDirect(carousel.getJSONObject(it)) } else listOf(toDirect(item))
         val user = item.optJSONObject("user")?.optString("username")
@@ -36,6 +77,9 @@ class InstagramClient(private val ctx: Context) {
         fun note(step: String, e: Throwable) {
             steps += "$step: " + ((e as? InstagramWeb.IgHttpError)?.code?.let { "HTTP $it" } ?: e.message?.take(60) ?: e.javaClass.simpleName)
         }
+        val site = com.ilukezippo.grabbit.core.Sites.byId("instagram")!!
+        if (!withContext(Dispatchers.Main) { com.ilukezippo.grabbit.accounts.SiteSessions.restoreToBrowser(ctx, site) })
+            throw IgStepsError(listOf("browser: not signed in"), signedOut = true)
         // 1. A link to one story item: ask for that item directly.
         if (mediaId != null) {
             try {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3 (in testing)
+
+- **Instagram posts are sturdier.** If Instagram's API refuses, Grabbit opens the post page in its built-in browser and reads it from there, then tries the public embed page (works for public posts even without a sign-in)
+- If Android or an update cleared the built-in browser's cookies, Grabbit puts your saved Instagram sign-in back by itself
+- "Sign in again" is shown only when the sign-in is really gone, with a **Sign in to Instagram** button; other failures say what Instagram answered at each step
+
 ## 1.2 — 2026-12-11
 
 - **Reddit works without signing in.** Reddit blocks yt-dlp on phones ("Account authentication is required"), so Grabbit reads the post through its built-in browser: first Reddit's data feed, then the post page, and if both are refused it opens the post as a real visit so Reddit's browser check runs. Videos with sound, galleries, pictures, crossposts and share links (`/s/…`, `v.redd.it`)

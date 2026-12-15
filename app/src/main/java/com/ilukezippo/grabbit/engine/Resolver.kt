@@ -32,8 +32,7 @@ object Resolver {
                 igError = e
             }
             // Stories only exist behind the sign-in; yt-dlp can't do better than the browser did.
-            if (ig is IgTarget.Story) throw ResolveException(igMessage(ctx, igError, ig.username),
-                "instagram".takeIf { igError is InstagramWeb.IgHttpError && (igError.code == 401 || igError.code == 403) })
+            if (ig is IgTarget.Story) throw ResolveException(igMessage(ctx, igError, ig.username), "instagram".takeIf { needsSignIn(igError) })
             withContext(Dispatchers.Main) { InstagramWeb.syncCookies(ctx) }
         }
         if (ig is IgTarget.Story && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login_stories), "instagram")
@@ -56,7 +55,7 @@ object Resolver {
         if (ig == null) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
 
         if (ig != null && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login), "instagram")
-        if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null))
+        if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null), "instagram".takeIf { needsSignIn(igError) })
         val raw = ytError.message ?: ctx.getString(R.string.err_unsupported)
         if (redditError != null) {
             val reddit = Sites.byId("reddit")!!
@@ -73,7 +72,12 @@ object Resolver {
         throw ResolveException(cleanError(raw))
     }
 
+    private fun needsSignIn(e: Throwable?) = (e is IgStepsError && e.signedOut) ||
+        (e is InstagramWeb.IgHttpError && (e.code == 401 || e.code == 403))
+
     private fun igMessage(ctx: Context, e: Throwable?, user: String?): String = when {
+        e is IgStepsError && e.signedOut -> ctx.getString(R.string.err_ig_signed_out)
+        e is IgStepsError && e.isPost -> ctx.getString(R.string.err_ig_post_steps, e.steps.joinToString(" · "))
         e is IgStepsError -> ctx.getString(R.string.err_ig_story_steps, e.steps.joinToString(" · "))
         e is IgNoStories -> ctx.getString(R.string.err_ig_no_story, e.user)
         e is InstagramWeb.IgHttpError && e.code == 429 -> ctx.getString(R.string.err_ig_busy)

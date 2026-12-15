@@ -45,6 +45,26 @@ object SiteSessions {
         if ("${site.sessionCookie}=" in h) save(ctx, site, h)
     }
 
+    /** True if the built-in browser currently holds this site's sign-in cookie. */
+    fun browserSignedIn(site: Site): Boolean =
+        CookieManager.getInstance().getCookie(site.cookieUrl)?.contains("${site.sessionCookie}=") == true
+
+    /**
+     * Puts the saved sign-in back into the built-in browser if the browser lost it (Android or
+     * WebView updates sometimes clear its cookies). Returns true if the browser has it afterwards.
+     */
+    fun restoreToBrowser(ctx: Context, site: Site): Boolean {
+        if (browserSignedIn(site)) return true
+        val saved = header(ctx, site) ?: return false
+        if (NetscapeCookies.value(saved, site.sessionCookie) == null) return false
+        val cm = CookieManager.getInstance()
+        saved.split(';').map { it.trim() }.filter { '=' in it }.forEach { pair ->
+            cm.setCookie(site.cookieUrl, "$pair; Domain=${site.domains.first()}; Path=/; Secure")
+        }
+        cm.flush()
+        return browserSignedIn(site)
+    }
+
     fun signOut(ctx: Context, site: Site) {
         val cm = CookieManager.getInstance()
         // Expire only this site's cookies, so other sign-ins stay.
