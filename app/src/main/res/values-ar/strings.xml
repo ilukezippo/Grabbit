@@ -117,6 +117,9 @@
     <string name="err_ig_signed_out">تسجيل دخولك إلى إنستغرام لم يعد موجوداً في Grabbit (قد يحدث هذا بعد تحديث أندرويد أو التطبيق). اضغط تسجيل الدخول إلى إنستغرام لتسجّل من جديد.</string>
     <string name="err_ig_post_steps">إنستغرام لم يعطِ Grabbit هذا المنشور. إذا تكرر ذلك، أرسل لقطة شاشة لهذه الرسالة إلى المطوّر.\n\n%s</string>
     <string name="err_ig_rejected">إنستغرام لم يعد يقبل تسجيل دخول Grabbit، لذلك لا يمكن فتح المنشورات الخاصة. سجّل Grabbit خروجك؛ اضغط تسجيل الدخول إلى إنستغرام لتسجّل من جديد.</string>
+    <string name="viewer_open">افتح المنشور في Grabbit</string>
+    <string name="viewer_hint">سيأخذه Grabbit فور ظهور المنشور. إذا طلب إنستغرام، سجّل الدخول هنا.</string>
+    <string name="viewer_found">تم</string>
     <string name="err_ig_session">لم يقبل إنستغرام تسجيل الدخول. اذهب إلى الإعدادات ← حساب إنستغرام، واضغط «تسجيل الخروج» ثم سجّل الدخول مجددًا.</string>
     <string name="err_ig_busy">إنستغرام يحدّ من الطلبات الآن. حاول مرة أخرى بعد بضع دقائق.</string>
     <string name="err_ig_gone">هذا المنشور غير متاح. ربما حُذف، أو أن الحساب خاص ولا تتابعه.</string>

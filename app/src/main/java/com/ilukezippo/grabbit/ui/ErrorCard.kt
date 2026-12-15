@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Login
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,9 @@ fun ErrorCard(e: GrabState.Error, onSignedIn: () -> Unit) {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(G.red.copy(alpha = .12f)).padding(14.dp)) {
             Icon(Icons.Rounded.ErrorOutline, null, tint = G.red); Spacer(Modifier.width(10.dp))
             Text(e.message, color = G.text, fontSize = 14.sp)
+        }
+        if (e.viewPost != null) GradientButton({ login.launch(com.ilukezippo.grabbit.instagram.PostViewerActivity.intent(ctx, e.viewPost)) }, Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.OpenInBrowser, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.viewer_open))
         }
         if (site != null) GradientButton({ login.launch(SiteLoginActivity.intent(ctx, site.id)) }, Modifier.fillMaxWidth()) {
             Icon(Icons.Rounded.Login, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sign_in_to, site.name))

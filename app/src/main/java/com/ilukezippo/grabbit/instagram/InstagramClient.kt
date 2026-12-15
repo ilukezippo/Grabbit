@@ -35,6 +35,13 @@ class InstagramClient(private val ctx: Context) {
                 else -> e.message?.take(60) ?: e.javaClass.simpleName
             }
         }
+        // 0. What the visible post viewer just found for this post (the user opened it there).
+        PostHandoff.take(shortcode)?.let { html ->
+            InstagramPage.webInfoItems(html)?.let { return postInfo(it.getJSONObject(0), shortcode, url) }
+            InstagramPage.shownImage(html)?.let { img ->
+                return MediaInfo(url, "instagram_$shortcode", img, 0, null, "Instagram", emptyList(), false, 1, listOf(DirectItem(img, false, img)))
+            }
+        }
         // 1. Instagram's signed-out web query: one quick request, no browser, no account (public posts).
         try {
             val p = InstagramPublic.post(ctx, shortcode)

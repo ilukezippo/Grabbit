@@ -128,10 +128,15 @@ object BrowserFetch {
         // Give the off-screen browser a phone-sized viewport, so pages lay out and run as usual.
         v.layout(0, 0, 1080, 2340)
         // On Instagram, keep a copy of the post answers its own web app receives (read by visit()).
-        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT))
-            runCatching { androidx.webkit.WebViewCompat.addDocumentStartJavaScript(v, CATCH_JS, setOf("https://www.instagram.com")) }
+        installCatcher(v)
         web = v
         return v
+    }
+
+    /** On Instagram pages in [v], keep a copy of the post answers Instagram's own web app receives. */
+    fun installCatcher(v: WebView) {
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT))
+            runCatching { androidx.webkit.WebViewCompat.addDocumentStartJavaScript(v, CATCH_JS, setOf("https://www.instagram.com")) }
     }
 
     /** Copies Instagram's own answers that carry media (photos/videos) into window.__grabbitCaps. */

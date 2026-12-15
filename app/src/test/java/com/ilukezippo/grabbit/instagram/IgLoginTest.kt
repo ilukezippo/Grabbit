@@ -53,6 +53,19 @@ class IgLoginTest {
         rule.onNodeWithText("Sign in", substring = true).assertDoesNotExist()
     }
 
+    @Test fun errorCardOpensThePostInGrabbit() {
+        rule.setContent { GrabbitTheme { ErrorCard(GrabState.Error("Instagram didn't give Grabbit this post", viewPost = "DPriv1")) {} } }
+        rule.onNodeWithText("Open the post in Grabbit").performClick()
+        val next = shadowOf(rule.activity).nextStartedActivity
+        assertEquals(com.ilukezippo.grabbit.instagram.PostViewerActivity::class.java.name, next?.component?.className)
+        assertEquals("DPriv1", next?.getStringExtra("code"))
+    }
+
+    @Test fun postViewerStarts() {
+        Robolectric.buildActivity(com.ilukezippo.grabbit.instagram.PostViewerActivity::class.java,
+            com.ilukezippo.grabbit.instagram.PostViewerActivity.intent(org.robolectric.RuntimeEnvironment.getApplication(), "DPriv1")).setup()
+    }
+
     @Test fun loginActivityStarts() {
         Robolectric.buildActivity(SiteLoginActivity::class.java, SiteLoginActivity.intent(org.robolectric.RuntimeEnvironment.getApplication(), "reddit")).setup()
     }

@@ -17,7 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** A message for the user; [signInSite] is a site id when signing in to it would help. */
-class ResolveException(message: String, val signInSite: String? = null) : Exception(message)
+/** [viewPost]: an Instagram shortcode the user can open in Grabbit's visible browser to grab it from there. */
+class ResolveException(message: String, val signInSite: String? = null, val viewPost: String? = null) : Exception(message)
 
 /** Turns any link into something downloadable, trying the best source for each site. */
 object Resolver {
@@ -55,7 +56,8 @@ object Resolver {
         runCatching { Fallbacks.directFile(url) }.getOrNull()?.let { return@withContext it }
         if (ig == null) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
 
-        if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null), "instagram".takeIf { needsSignIn(igError) })
+        if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null), "instagram".takeIf { needsSignIn(igError) },
+            (ig as? IgTarget.Post)?.shortcode?.takeIf { !needsSignIn(igError) })
         if (ig != null && !loggedIn) throw ResolveException(ctx.getString(R.string.err_ig_login), "instagram")
         val raw = ytError.message ?: ctx.getString(R.string.err_unsupported)
         if (redditError != null) {

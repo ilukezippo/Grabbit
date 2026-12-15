@@ -28,8 +28,15 @@ class SiteLoginActivity : AppCompatActivity() {
         cm.setAcceptThirdPartyCookies(web, true)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
+        // Instagram's phone site sends people to its app after a security check; as a computer browser it stays on the page.
+        web.settings.userAgentString = if (site.id == "instagram") com.ilukezippo.grabbit.engine.Http.DESKTOP_UA
+            else web.settings.userAgentString.replace("; wv", "")
+        web.settings.useWideViewPort = true
+        web.settings.loadWithOverviewMode = true
         web.webViewClient = object : WebViewClient() {
+            // Stay in this screen: ignore links that would open another app (instagram://, intent://, market://).
+            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
+                request.url.scheme !in setOf("http", "https")
             override fun onPageFinished(view: WebView, url: String) = check()
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = check()
         }

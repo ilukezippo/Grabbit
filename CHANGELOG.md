@@ -2,6 +2,8 @@
 
 ## 1.3 (in testing)
 
+- Signing in to Instagram stays inside Grabbit: after Instagram's "I'm not a robot" check it no longer sends you to the Instagram app
+- When Grabbit can't get an Instagram post by itself, the message offers **Open the post in Grabbit**: the post opens in a visible browser with your sign-in, and Grabbit grabs it as soon as it shows
 - Private Instagram posts (accounts you follow): Grabbit opens the post in its built-in browser and reads the answer Instagram's own web app receives; for photos it can also take the big picture shown on the page
 - Settings shows the engine as "yt-dlp 2026.12.12" (the name was doubled)
 - When Instagram no longer accepts the saved sign-in (it sends Grabbit to its login page), Grabbit says so, signs you out and offers **Sign in to Instagram**. The sign-in screen now always starts fresh, so an old, dead sign-in can't close it straight away

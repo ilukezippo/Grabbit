@@ -60,6 +60,10 @@
             android:name=".accounts.SiteLoginActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".instagram.PostViewerActivity"
+            android:exported="false" />
+
         <service
             android:name=".download.DownloadService"
             android:exported="false"
