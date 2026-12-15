@@ -2,6 +2,8 @@
 
 ## 1.3 (in testing)
 
+- Private Instagram posts (accounts you follow): Grabbit opens the post in its built-in browser and reads the answer Instagram's own web app receives; for photos it can also take the big picture shown on the page
+- Settings shows the engine as "yt-dlp 2026.12.12" (the name was doubled)
 - When Instagram no longer accepts the saved sign-in (it sends Grabbit to its login page), Grabbit says so, signs you out and offers **Sign in to Instagram**. The sign-in screen now always starts fresh, so an old, dead sign-in can't close it straight away
 - **Public Instagram posts without signing in, and much faster:** Grabbit first asks Instagram the way instagram.com does for someone who isn't signed in: one quick request, no built-in browser. Your sign-in is only used for private posts and stories
 - **Instagram posts are sturdier.** If Instagram's API refuses, Grabbit opens the post page in its built-in browser and reads it from there, then tries the public embed page (works for public posts even without a sign-in)

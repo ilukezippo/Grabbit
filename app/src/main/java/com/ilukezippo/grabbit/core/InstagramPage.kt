@@ -34,6 +34,18 @@ object InstagramPage {
         return IgPost(files, m.optJSONObject("owner")?.optString("username")?.ifBlank { null }, caption, m.optDouble("video_duration", 0.0).toInt())
     }
 
+    /** The big picture the post page showed (put there by Grabbit's page reader), for photo posts. */
+    fun shownImage(html: String): String? =
+        Regex("""<meta name="grabbit-img" content="([^"]+)"""").find(html)?.groupValues?.get(1)?.replace("&amp;", "&")
+
+    /** A short, readable hint of an unexpected answer, for the error details. */
+    fun hint(body: String): String {
+        val t = body.trim()
+        if (!t.startsWith("<")) return t.take(30)
+        val title = Regex("""<title>([^<]*)""").find(t)?.groupValues?.get(1)?.trim()
+        return ("<html> " + (title ?: "")).trim().take(40)
+    }
+
     /** The short-lived token Instagram's web pages carry ("LSD"), needed for the signed-out query. */
     fun lsd(html: String): String? =
         Regex(""""LSD",\[\],\{"token":"([^"]+)"""").find(html)?.groupValues?.get(1)

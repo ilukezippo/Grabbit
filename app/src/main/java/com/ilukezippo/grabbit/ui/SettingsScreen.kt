@@ -165,7 +165,7 @@ fun SettingsScreen() {
 
         Section(Icons.Rounded.Memory, stringResource(R.string.set_engine)) {
             val v = (engine as? EngineState.Ready)?.version ?: "…"
-            Text(stringResource(R.string.engine_version, v), fontSize = 14.sp)
+            Text(stringResource(R.string.engine_version, v.removePrefix("yt-dlp").trim()), fontSize = 14.sp)
             Text(stringResource(R.string.engine_update_hint), color = G.muted, fontSize = 13.sp)
             OutlinedButton({
                 updating = true; updateMsg = null

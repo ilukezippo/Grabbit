@@ -365,3 +365,22 @@ class InstagramGraphqlTest {
         assertNull(InstagramPage.lsd("<html></html>"))
     }
 }
+
+class InstagramCapturedTest {
+    private fun page(n: String) = javaClass.classLoader!!.getResource("instagram/$n.html")!!.readText()
+
+    @Test fun answerCaughtFromInstagramsOwnWebApp() {
+        val items = InstagramPage.webInfoItems(page("page_captured"))!!
+        assertEquals("mshy.4", items.getJSONObject(0).getJSONObject("user").getString("username"))
+    }
+
+    @Test fun largePictureShownOnThePage() {
+        assertEquals("https://scontent-ams2-1.cdninstagram.com/v/t51/photo_1080.jpg?stp=dst-jpg&_nc_ht=x", InstagramPage.shownImage(page("page_dom_image")))
+        assertNull(InstagramPage.shownImage(page("page_captured")))
+    }
+
+    @Test fun shortHintOfAnUnexpectedAnswer() {
+        assertEquals("<html> Page not found", InstagramPage.hint("<!DOCTYPE html><html><head><title>Page not found</title>"))
+        assertEquals("for (;;);{\"error\":1}", InstagramPage.hint("for (;;);{\"error\":1}"))
+    }
+}

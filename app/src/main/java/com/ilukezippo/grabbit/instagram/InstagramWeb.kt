@@ -14,7 +14,7 @@ object InstagramWeb {
     private const val API_HEADERS = """{'X-IG-App-ID':'936619743392459','X-ASBD-ID':'359341','X-IG-WWW-Claim':'0',
         'X-Requested-With':'XMLHttpRequest','X-CSRFToken': csrf, 'Accept':'*/*'}"""
 
-    class IgHttpError(val code: Int, body: String) : Exception("Instagram answered $code: ${body.take(160)}")
+    class IgHttpError(val code: Int, val body: String) : Exception("Instagram answered $code: ${body.take(160)}")
 
     /** Instagram sent the request to its login (or security check) page: it no longer accepts this sign-in. */
     class IgLoginPage(val url: String) : Exception(if ("/challenge" in url) "security check" else "login page")

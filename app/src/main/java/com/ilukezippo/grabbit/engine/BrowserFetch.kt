@@ -63,16 +63,7 @@ object BrowserFetch {
         if (origin == newOrigin) return
         val loaded = CompletableDeferred<Unit>()
         withContext(Dispatchers.Main) {
-            val w = web ?: WebView(ctx.applicationContext).also { v ->
-                v.settings.javaScriptEnabled = true
-                v.settings.domStorageEnabled = true
-                v.settings.userAgentString = v.settings.userAgentString.replace("; wv", "")
-                CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
-                v.addJavascriptInterface(Bridge(), "GrabbitWeb")
-                // Give the off-screen browser a phone-sized viewport, so pages lay out and run as usual.
-                v.layout(0, 0, 1080, 2340)
-                web = v
-            }
+            val w = web ?: makeWeb(ctx)
             w.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) { if (anyPage || url.startsWith(newOrigin)) loaded.complete(Unit) }
             }
@@ -108,7 +99,7 @@ object BrowserFetch {
      * [timeoutMs] for [readyJs] (a JavaScript expression) to be true and returns the page's HTML,
      * or null if it never became ready. [titleOut] gets the page title (useful when it fails).
      */
-    suspend fun visit(ctx: Context, url: String, readyJs: String, timeoutMs: Long = 20_000, titleOut: (String) -> Unit = {}): String? = lock.withLock {
+    suspend fun visit(ctx: Context, url: String, readyJs: String, timeoutMs: Long = 20_000, tailJs: String = "''", titleOut: (String) -> Unit = {}): String? = lock.withLock {
         withContext(Dispatchers.Main) {
             val w = web ?: run { goToBlank(ctx); web!! }
             w.webViewClient = WebViewClient()
@@ -116,7 +107,7 @@ object BrowserFetch {
         }
         origin = null // the page is no longer robots.txt; the next fetch() reloads its origin
         val deadline = System.currentTimeMillis() + timeoutMs
-        val probe = "(function(){try{return ($readyJs)?document.documentElement.outerHTML:'';}catch(e){return '';}})()"
+        val probe = "(function(){try{return ($readyJs)?document.documentElement.outerHTML+($tailJs):'';}catch(e){return '';}})()"
         while (System.currentTimeMillis() < deadline) {
             kotlinx.coroutines.delay(700)
             val html = evalString(probe)
@@ -125,6 +116,42 @@ object BrowserFetch {
         evalString("document.title")?.let(titleOut)
         null
     }
+
+    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    private fun makeWeb(ctx: Context): WebView {
+        val v = WebView(ctx.applicationContext)
+        v.settings.javaScriptEnabled = true
+        v.settings.domStorageEnabled = true
+        v.settings.userAgentString = v.settings.userAgentString.replace("; wv", "")
+        CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
+        v.addJavascriptInterface(Bridge(), "GrabbitWeb")
+        // Give the off-screen browser a phone-sized viewport, so pages lay out and run as usual.
+        v.layout(0, 0, 1080, 2340)
+        // On Instagram, keep a copy of the post answers its own web app receives (read by visit()).
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT))
+            runCatching { androidx.webkit.WebViewCompat.addDocumentStartJavaScript(v, CATCH_JS, setOf("https://www.instagram.com")) }
+        web = v
+        return v
+    }
+
+    /** Copies Instagram's own answers that carry media (photos/videos) into window.__grabbitCaps. */
+    private val CATCH_JS = """
+        (function(){ if (window.__grabbitHooked) return; window.__grabbitHooked = 1; window.__grabbitCaps = [];
+          function keep(t){ try { if (typeof t === 'string' && t.length < 3000000 &&
+              (t.indexOf('image_versions2') >= 0 || t.indexOf('video_versions') >= 0 || t.indexOf('xdt_shortcode_media') >= 0)) {
+              window.__grabbitCaps.push(t); if (window.__grabbitCaps.length > 15) window.__grabbitCaps.shift(); } } catch (e) {} }
+          var f = window.fetch;
+          if (f) window.fetch = function(){ return f.apply(this, arguments).then(function(r){ try { r.clone().text().then(keep, function(){}); } catch (e) {} return r; }); };
+          var send = XMLHttpRequest.prototype.send;
+          XMLHttpRequest.prototype.send = function(){ this.addEventListener('load', function(){ try { if (this.responseType === '' || this.responseType === 'text') keep(this.responseText); } catch (e) {} }); return send.apply(this, arguments); };
+        })();
+    """.trimIndent()
+
+    /** Page text to add after the HTML on Instagram: the caught answers, and the biggest picture shown. */
+    const val IG_TAIL = "(function(){var o='';var c=window.__grabbitCaps||[];for(var i=0;i<c.length;i++)o+='\\n<script type=\"application/json\" data-grabbit-cap>'+c[i]+'</script>';" +
+        "var best=null,area=0;document.querySelectorAll('img').forEach(function(im){var s=im.currentSrc||im.src||'';if(!/cdninstagram|fbcdn/.test(s))return;" +
+        "var a=im.naturalWidth*im.naturalHeight;if(im.naturalWidth>=400&&a>area){area=a;best=s;}});" +
+        "if(best)o+='\\n<meta name=\"grabbit-img\" content=\"'+best.replace(/\"/g,'&quot;')+'\">';return o;})()"
 
     private suspend fun evalString(js: String): String? {
         val d = CompletableDeferred<String?>()
@@ -141,14 +168,7 @@ object BrowserFetch {
     private suspend fun goToBlank(ctx: Context) {
         val loaded = CompletableDeferred<Unit>()
         withContext(Dispatchers.Main) {
-            val v = WebView(ctx.applicationContext)
-            v.settings.javaScriptEnabled = true
-            v.settings.domStorageEnabled = true
-            v.settings.userAgentString = v.settings.userAgentString.replace("; wv", "")
-            CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
-            v.addJavascriptInterface(Bridge(), "GrabbitWeb")
-            v.layout(0, 0, 1080, 2340)
-            web = v
+            if (web == null) makeWeb(ctx)
             loaded.complete(Unit)
         }
         loaded.await()

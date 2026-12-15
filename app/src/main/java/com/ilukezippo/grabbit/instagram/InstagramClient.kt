@@ -30,7 +30,7 @@ class InstagramClient(private val ctx: Context) {
         fun note(step: String, e: Throwable) {
             steps += "$step: " + when {
                 e is InstagramWeb.IgLoginPage -> e.message
-                e is InstagramWeb.IgHttpError && e.code in 200..299 -> "not post data"
+                e is InstagramWeb.IgHttpError && e.code in 200..299 -> "not post data (" + InstagramPage.hint(e.body) + ")"
                 e is InstagramWeb.IgHttpError -> "HTTP ${e.code}"
                 else -> e.message?.take(60) ?: e.javaClass.simpleName
             }
@@ -58,12 +58,18 @@ class InstagramClient(private val ctx: Context) {
         // 3. The post page itself, opened like a person would; it carries the same data.
         if (inBrowser && !rejected) try {
             var title = ""
+            val caught = "(window.__grabbitCaps||[]).some(function(t){return t.indexOf('$shortcode')>=0})"
             val html = BrowserFetch.visit(ctx, "https://www.instagram.com/p/$shortcode/",
-                "document.documentElement.innerHTML.indexOf('xdt_api__v1__media__shortcode__web_info')>=0 || location.pathname.indexOf('/accounts/login')==0",
-                20_000) { title = it }
+                "$caught || document.documentElement.innerHTML.indexOf('xdt_api__v1__media__shortcode__web_info')>=0 || location.pathname.indexOf('/accounts/login')==0 || (performance.now()>12000 && document.querySelector('img'))",
+                25_000, BrowserFetch.IG_TAIL) { title = it }
             val items = html?.let { InstagramPage.webInfoItems(it) }
             if (items != null) return postInfo(items.getJSONObject(0), shortcode, url)
-            steps += "page: " + when { html == null -> "no post (${title.take(40)})"; "/accounts/login" in html.take(3000) || "Login" in html.take(500) -> "login"; else -> "no post data" }
+            val shown = html?.let { InstagramPage.shownImage(it) }
+            if (shown != null) {
+                val item = DirectItem(shown, false, shown)
+                return MediaInfo(url, "instagram_$shortcode", shown, 0, null, "Instagram", emptyList(), false, 1, listOf(item))
+            }
+            steps += "page: " + when { html == null -> "no post (${title.take(40)})"; "/accounts/login" in html.take(3000) -> "login"; else -> "no post data" }
         } catch (e: Throwable) { note("page", e) }
         // 4. The public embed page: works for public posts even without a sign-in.
         try {
@@ -99,7 +105,7 @@ class InstagramClient(private val ctx: Context) {
         fun note(step: String, e: Throwable) {
             steps += "$step: " + when {
                 e is InstagramWeb.IgLoginPage -> e.message
-                e is InstagramWeb.IgHttpError && e.code in 200..299 -> "not post data"
+                e is InstagramWeb.IgHttpError && e.code in 200..299 -> "not post data (" + InstagramPage.hint(e.body) + ")"
                 e is InstagramWeb.IgHttpError -> "HTTP ${e.code}"
                 else -> e.message?.take(60) ?: e.javaClass.simpleName
             }
