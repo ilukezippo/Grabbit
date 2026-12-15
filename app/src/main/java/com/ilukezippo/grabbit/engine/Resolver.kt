@@ -67,7 +67,13 @@ object Resolver {
         if (TikTokClient.handles(url)) runCatching { TikTokClient.resolve(ctx, url) }.getOrNull()?.let { return@withContext it }
         runCatching { Fallbacks.directFile(url) }.getOrNull()?.let { return@withContext it }
         // Facebook pictures: the page only shows them to a browser with the sign-in, so read it in Grabbit's browser.
-        if (Fallbacks.isFacebook(url)) runCatching { Fallbacks.openGraphInBrowser(ctx, url) }.getOrNull()?.let { return@withContext it }
+        if (Fallbacks.isFacebook(url)) {
+            runCatching { Fallbacks.openGraphInBrowser(ctx, url) }.getOrNull()?.let { return@withContext it }
+            // Share links can fail to open in the browser; the engine already found the post's number.
+            Regex("""\[facebook\] (\d{6,})""").find(ytError.message.orEmpty())?.groupValues?.get(1)?.let { id ->
+                runCatching { Fallbacks.openGraphInBrowser(ctx, "https://www.facebook.com/$id") }.getOrNull()?.let { return@withContext it.copy(url = url) }
+            }
+        }
         if (ig == null && !isX) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
 
         if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null), "instagram".takeIf { needsSignIn(igError) },
@@ -86,6 +92,7 @@ object Resolver {
             if (SiteSessions.isSignedIn(ctx, site)) throw ResolveException(ctx.getString(R.string.err_still_blocked, site.name))
             throw ResolveException(ctx.getString(R.string.err_needs_login, site.name), site.id)
         }
+        if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST && Fallbacks.isFacebook(url)) throw ResolveException(cleanError(raw) + "\n\nFB: " + Fallbacks.fbNote)
         throw ResolveException(cleanError(raw))
     }
 

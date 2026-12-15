@@ -2,6 +2,9 @@
 
 ## 1.3 (in testing)
 
+**Test 11:**
+- **Facebook pictures work** (checked on the emulator with the post that failed). Facebook share links sent Grabbit's browser to "Web page not available" (the page tried to open the Facebook app); the browser now stays on the web page, and if a share link still won't open, Grabbit opens the post by its number. The post's pictures are read from the page with your sign-in, biggest first, without profile pictures
+
 **Test 10:**
 - **Reddit:** share links from someone's profile (`reddit.com/u/…/s/…`) and posts on profiles (`/user/…/comments/…`) now work. Before, Grabbit didn't recognise them and gave "HTTP Error 403: Blocked". Checked on the emulator with the link that failed
 - **X pictures:** a post with pictures is now read from the post itself, so you get the pictures, not the author's profile picture. Age-restricted posts that X only shows to signed-in people are read from the post page with your X sign-in

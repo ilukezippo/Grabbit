@@ -102,7 +102,11 @@ object BrowserFetch {
     suspend fun visit(ctx: Context, url: String, readyJs: String, timeoutMs: Long = 20_000, tailJs: String = "''", titleOut: (String) -> Unit = {}): String? = lock.withLock {
         withContext(Dispatchers.Main) {
             val w = web ?: run { goToBlank(ctx); web!! }
-            w.webViewClient = WebViewClient()
+            w.webViewClient = object : WebViewClient() {
+                // Pages that hand off to their app (intent://, fb://…) would show "Web page not available": stay on the web.
+                override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
+                    request.url.scheme !in setOf("http", "https")
+            }
             w.loadUrl(url)
         }
         origin = null // the page is no longer robots.txt; the next fetch() reloads its origin

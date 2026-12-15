@@ -69,10 +69,34 @@ object Fallbacks {
 
     fun isFacebook(url: String) = Regex("""^https?://([a-z0-9-]+\.)*(facebook\.com|fb\.watch|fb\.com)/""", RegexOption.IGNORE_CASE).containsMatchIn(url)
 
-    /** [openGraph] on the page as Grabbit's browser sees it (with the site's sign-in, scripts run). */
+    /**
+     * A Facebook post's pictures as Grabbit's signed-in browser shows them. Facebook gives signed-in
+     * visitors no og: tags, so the post's big pictures are read from the page itself: Facebook's
+     * picture server (fbcdn.net), post pictures only (t39.30808-6 / t1.6435-9), not profile pictures.
+     */
+    /** What the Facebook page showed last time (for emulator test copies' error messages). */
+    @Volatile var fbNote = ""
+
     suspend fun openGraphInBrowser(ctx: android.content.Context, url: String): MediaInfo? {
-        val html = BrowserFetch.visit(ctx, url, "document.querySelector('meta[property=\"og:image\"]')", timeoutMs = 15_000) ?: return null
-        return openGraph(url, html)?.takeIf { info -> info.direct.none { FacebookLook.isPlaceholder(it.url) } }
+        val js = "(function(){var s=[...document.images].filter(function(i){var u=i.currentSrc||i.src;" +
+            "return /fbcdn\\.net/.test(u)&&!/t39\\.30808-1\\/|emoji|rsrc\\.php/.test(u)&&(i.naturalWidth>=300||i.width>=200)})" +
+            ".sort(function(a,b){return b.naturalWidth*b.naturalHeight-a.naturalWidth*a.naturalHeight}).map(function(i){return i.currentSrc||i.src});" +
+            "var og=document.querySelector('meta[property=\"og:image\"]');if(og&&!s.length)s=[og.content];" +
+            "return s.length?JSON.stringify([...new Set(s)].slice(0,20)):'';})()"
+        // Ready when pictures show, or 10 s after the page finished (then report what it showed).
+        val diag = "JSON.stringify({u:location.href,t:document.title,n:document.images.length," +
+            "i:[...document.images].slice(0,12).map(function(i){return (i.currentSrc||i.src).slice(0,90)+' '+i.naturalWidth+'x'+i.naturalHeight})})"
+        val html = BrowserFetch.visit(ctx, url, "document.readyState==='complete'&&(($js)!==''||performance.now()>12000)", timeoutMs = 25_000,
+            tailJs = "'\\n<!--GRABBIT-->'+($js||'[]')+'\\n<!--DIAG-->'+$diag")
+        if (html == null) { fbNote = "page never finished"; return null }
+        val list = org.json.JSONArray(html.substringAfter("<!--GRABBIT-->").substringBefore("<!--DIAG-->").trim())
+        val pics = (0 until list.length()).map { list.getString(it) }.filterNot { FacebookLook.isPlaceholder(it) }
+        fbNote = html.substringAfter("<!--DIAG-->", "").take(1200)
+        if (pics.isEmpty()) return null
+        val title = Regex("""<title>([^<]{1,120})</title>""").find(html)?.groupValues?.get(1)?.let { android.text.Html.fromHtml(it, 0).toString() }
+            ?.takeIf { it.isNotBlank() && it != "Facebook" } ?: "Facebook photo"
+        val items = pics.map { DirectItem(it, false, it) }
+        return MediaInfo(url, title.take(80), items.first().thumb, 0, null, "Facebook", emptyList(), false, items.size, items)
     }
 }
 
