@@ -122,7 +122,7 @@ object BrowserFetch {
         val v = WebView(ctx.applicationContext)
         v.settings.javaScriptEnabled = true
         v.settings.domStorageEnabled = true
-        v.settings.userAgentString = v.settings.userAgentString.replace("; wv", "")
+        WebLook.asChrome(v)
         CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
         v.addJavascriptInterface(Bridge(), "GrabbitWeb")
         // Give the off-screen browser a phone-sized viewport, so pages lay out and run as usual.

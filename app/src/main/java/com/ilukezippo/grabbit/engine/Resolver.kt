@@ -1,5 +1,6 @@
 package com.ilukezippo.grabbit.engine
 
+import com.ilukezippo.grabbit.core.LinkExtractor
 import android.content.Context
 import com.ilukezippo.grabbit.R
 import com.ilukezippo.grabbit.core.InstagramIds
@@ -48,15 +49,26 @@ object Resolver {
         }
         Sites.forUrl(url)?.let { s -> if (SiteSessions.isSignedIn(ctx, s)) withContext(Dispatchers.Main) { SiteSessions.syncFromBrowser(ctx, s) } }
 
+        // X posts with pictures: read the post itself (yt-dlp only knows videos, and the page's
+        // preview picture on X is the author's profile picture).
+        val isX = LinkExtractor.tweetId(url) != null
+        val xPost = if (isX) runCatching { Fallbacks.twitter(url) }.getOrNull()
+            // Age-restricted or protected posts: only a signed-in browser sees them.
+            ?: Sites.byId("x")?.takeIf { SiteSessions.isSignedIn(ctx, it) }?.let { runCatching { Fallbacks.xInBrowser(ctx, url) }.getOrNull() }
+        else null
+        if (xPost != null && xPost.direct.any { !it.isVideo }) return@withContext xPost
+
         val ytError = try {
             return@withContext Engine.info(ctx, url)
         } catch (e: Throwable) { e }
+        xPost?.let { return@withContext it }
 
         // TikTok often refuses yt-dlp ("Unexpected response from webpage request"): read its page instead.
         if (TikTokClient.handles(url)) runCatching { TikTokClient.resolve(ctx, url) }.getOrNull()?.let { return@withContext it }
-        runCatching { Fallbacks.twitter(url) }.getOrNull()?.let { return@withContext it }
         runCatching { Fallbacks.directFile(url) }.getOrNull()?.let { return@withContext it }
-        if (ig == null) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
+        // Facebook pictures: the page only shows them to a browser with the sign-in, so read it in Grabbit's browser.
+        if (Fallbacks.isFacebook(url)) runCatching { Fallbacks.openGraphInBrowser(ctx, url) }.getOrNull()?.let { return@withContext it }
+        if (ig == null && !isX) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
 
         if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null), "instagram".takeIf { needsSignIn(igError) },
             (ig as? IgTarget.Post)?.shortcode?.takeIf { !needsSignIn(igError) })

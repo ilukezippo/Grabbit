@@ -29,14 +29,22 @@ class SiteLoginActivity : AppCompatActivity() {
         cm.setAcceptThirdPartyCookies(web, true)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
+        com.ilukezippo.grabbit.engine.WebLook.asChrome(web)
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
                 openAppLink(view, request.url.toString())
             override fun onPageFinished(view: WebView, url: String) = check()
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = check()
         }
-        setContentView(android.widget.FrameLayout(this).apply { addView(web, -1, -1) }.keepClearOfSystemBars())
+        // "Continue with Google / Apple" opens a pop-up window that hands the sign-in back to the page
+        // that opened it. Without real pop-ups the Google page replaced the site's page and ended white.
+        web.settings.setSupportMultipleWindows(true)
+        web.settings.javaScriptCanOpenWindowsAutomatically = true
+        web.webChromeClient = popups
+        val root = android.widget.FrameLayout(this).apply { addView(web, -1, -1) }
+        frame = root
+        if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST) addDebugBar(root, web)
+        setContentView(root.keepClearOfSystemBars())
         webView = web
         // Done when a sign-in appears that wasn't here when the screen opened. (An old sign-in the
         // site no longer accepts is still in the browser, so "any sign-in cookie" isn't enough.)
@@ -75,7 +83,70 @@ class SiteLoginActivity : AppCompatActivity() {
         if (leftForApp) { leftForApp = false; webView?.loadUrl(site.loginUrl) }
     }
 
+    /** Emulator test copies only: the page address and the cookie names (never values) the site set. */
+    private fun addDebugBar(root: android.widget.FrameLayout, web: WebView) {
+        val bar = android.widget.TextView(this).apply {
+            setBackgroundColor(0x99000000.toInt()); setTextColor(0xFF7CFC00.toInt()); textSize = 8f; setPadding(8, 2, 8, 2)
+            maxLines = 4; isClickable = false; isFocusable = false
+        }
+        root.addView(bar, android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.TOP))
+        val tick = object : Runnable {
+            override fun run() {
+                if (isFinishing) return
+                val names = { u: String -> CookieManager.getInstance().getCookie(u).orEmpty().split(';').map { it.substringBefore('=').trim() }.filter { it.isNotEmpty() }.joinToString(",") }
+                val top = windows.lastOrNull() ?: web
+                val short = { u: String? -> u?.substringBefore('?')?.take(70) }
+                bar.text = "url=" + short(top.url) + " win=" + windows.size + " done=" + done +
+                    "\nck=" + names(site.cookieUrl) + "\ni.ig=" + names("https://i.instagram.com")
+                bar.postDelayed(this, 1000)
+            }
+        }
+        bar.post(tick)
+    }
+
     private var webView: WebView? = null
+    private var frame: android.widget.FrameLayout? = null
+    private val windows = mutableListOf<WebView>()
+
+    private val popups: android.webkit.WebChromeClient = object : android.webkit.WebChromeClient() {
+        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean {
+            val host = frame ?: return false
+            val child = WebView(this@SiteLoginActivity)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(child, true)
+            child.settings.javaScriptEnabled = true
+            child.settings.domStorageEnabled = true
+            child.settings.setSupportMultipleWindows(true)
+            child.settings.javaScriptCanOpenWindowsAutomatically = true
+            com.ilukezippo.grabbit.engine.WebLook.asChrome(child)
+            child.webChromeClient = this
+            child.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(v: WebView, request: android.webkit.WebResourceRequest): Boolean =
+                    openAppLink(v, request.url.toString())
+                override fun onPageFinished(v: WebView, url: String) = check()
+            }
+            host.addView(child, -1, -1)
+            windows += child
+            (resultMsg.obj as WebView.WebViewTransport).webView = child
+            resultMsg.sendToTarget()
+            return true
+        }
+
+        override fun onCloseWindow(window: WebView) = closeWindow(window)
+    }
+
+    private fun closeWindow(w: WebView) {
+        windows.remove(w)
+        frame?.removeView(w)
+        w.destroy()
+        check()
+    }
+
+    @Deprecated("Back closes a sign-in pop-up first, then goes back in the page, then leaves.")
+    override fun onBackPressed() {
+        windows.lastOrNull()?.let { if (it.canGoBack()) it.goBack() else closeWindow(it); return }
+        webView?.takeIf { it.canGoBack() }?.let { it.goBack(); return }
+        @Suppress("DEPRECATION") super.onBackPressed()
+    }
 
     private fun check() {
         if (done) return

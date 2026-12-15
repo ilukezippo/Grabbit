@@ -511,3 +511,14 @@ class PageSizeFixTest {
         }
     }
 }
+
+class ChromeLookTest {
+    @Test fun webViewBecomesChrome() {
+        val wv = "Mozilla/5.0 (Linux; Android 16; SM-S928B Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.7499.34 Mobile Safari/537.36"
+        assertEquals("Mozilla/5.0 (Linux; Android 16; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.7499.34 Mobile Safari/537.36", ChromeLook.userAgent(wv))
+    }
+    @Test fun chromeStaysChrome() {
+        val c = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36"
+        assertEquals(c, ChromeLook.userAgent(c))
+    }
+}

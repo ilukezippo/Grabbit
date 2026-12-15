@@ -10,9 +10,10 @@ sealed interface RedditLink {
     data class Share(val url: String) : RedditLink
 
     companion object {
-        private val comments = Regex("""(?:^|[/.])reddit\.com/(?:r/[^/]+/)?comments/([a-z0-9]+)""", RegexOption.IGNORE_CASE)
+        private val comments = Regex("""(?:^|[/.])reddit\.com/(?:(?:r|u|user)/[^/]+/)?comments/([a-z0-9]+)""", RegexOption.IGNORE_CASE)
         private val short = Regex("""^https?://(?:www\.)?redd\.it/([a-z0-9]+)""", RegexOption.IGNORE_CASE)
-        private val share = Regex("""^https?://(?:[a-z]+\.)?reddit\.com/r/[^/]+/s/[A-Za-z0-9]+""", RegexOption.IGNORE_CASE)
+        // Share links come from communities (/r/x/s/…), profiles (/u/x/s/…, /user/x/s/…) or bare (/s/…).
+        private val share = Regex("""^https?://(?:[a-z]+\.)?reddit\.com/(?:(?:r|u|user)/[^/]+/)?s/[A-Za-z0-9]+""", RegexOption.IGNORE_CASE)
         private val vreddit = Regex("""^https?://v\.redd\.it/[a-z0-9]+""", RegexOption.IGNORE_CASE)
 
         fun parse(url: String): RedditLink? {

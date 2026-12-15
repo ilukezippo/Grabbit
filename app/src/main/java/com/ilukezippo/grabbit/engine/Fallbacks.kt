@@ -5,8 +5,13 @@ import org.json.JSONObject
 
 /** Image/video sources yt-dlp can't handle: X photo posts, direct file links, og:image/og:video pages. */
 object Fallbacks {
+    /** An X post's pictures and videos, from fxtwitter, or from X's own embed service if that fails. */
     fun twitter(url: String): MediaInfo? {
         val id = LinkExtractor.tweetId(url) ?: return null
+        return runCatching { fxTwitter(url, id) }.getOrNull() ?: runCatching { syndication(url, id) }.getOrNull()
+    }
+
+    private fun fxTwitter(url: String, id: String): MediaInfo? {
         val tweet = JSONObject(Http.get("https://api.fxtwitter.com/status/$id")).optJSONObject("tweet") ?: return null
         val all = tweet.optJSONObject("media")?.optJSONArray("all") ?: return null
         val items = (0 until all.length()).map { all.getJSONObject(it) }.map {
@@ -17,6 +22,9 @@ object Fallbacks {
         val author = tweet.optJSONObject("author")?.optString("screen_name")
         return MediaInfo(url, tweet.optString("text").take(80).ifBlank { "X post $id" }, items.first().thumb, 0, author, "X", emptyList(), false, items.size, items)
     }
+
+    private fun syndication(url: String, id: String): MediaInfo? =
+        XSyndication.parse(url, id, Http.get("https://cdn.syndication.twimg.com/tweet-result?id=$id&lang=en&token=4"))
 
     fun directFile(url: String): MediaInfo? {
         val ct = Http.contentType(url)?.lowercase() ?: return null
@@ -58,4 +66,31 @@ object Fallbacks {
         val title = titleRegex.find(html)?.groupValues?.get(1) ?: url.substringAfter("://").substringBefore('/')
         return MediaInfo(url, title.take(80), items.first().thumb, 0, null, "Web", emptyList(), false, 1, items)
     }
+
+    fun isFacebook(url: String) = Regex("""^https?://([a-z0-9-]+\.)*(facebook\.com|fb\.watch|fb\.com)/""", RegexOption.IGNORE_CASE).containsMatchIn(url)
+
+    /** [openGraph] on the page as Grabbit's browser sees it (with the site's sign-in, scripts run). */
+    suspend fun openGraphInBrowser(ctx: android.content.Context, url: String): MediaInfo? {
+        val html = BrowserFetch.visit(ctx, url, "document.querySelector('meta[property=\"og:image\"]')", timeoutMs = 15_000) ?: return null
+        return openGraph(url, html)?.takeIf { info -> info.direct.none { FacebookLook.isPlaceholder(it.url) } }
+    }
+}
+
+
+/** The pictures of an X post as the signed-in page shows them (for posts X's public services refuse). */
+suspend fun Fallbacks.xInBrowser(ctx: android.content.Context, url: String): MediaInfo? {
+    val id = LinkExtractor.tweetId(url) ?: return null
+    val js = "(function(){var a=[...document.querySelectorAll('article')].find(x=>x.querySelector('a[href*=\"/status/$id\"]'))||document.querySelector('article');" +
+        "if(!a)return '';var s=[...a.querySelectorAll('img[src*=\"pbs.twimg.com/media/\"]')].map(i=>i.src);return s.length?JSON.stringify(s):'';})()"
+    val html = BrowserFetch.visit(ctx, url, "($js)!==''", timeoutMs = 20_000, tailJs = "'\\n<!--GRABBIT-->'+$js") ?: return null
+    val list = org.json.JSONArray(html.substringAfter("<!--GRABBIT-->").trim())
+    val items = (0 until list.length()).map { list.getString(it) }.distinct()
+        .map { DirectItem(XSyndication.bigPhoto(XSyndication.cleanThumb(it)), false, it) }
+    if (items.isEmpty()) return null
+    return MediaInfo(url, "X post $id", items.first().thumb, 0, null, "X", emptyList(), false, items.size, items)
+}
+
+/** Facebook's own logo/placeholder pictures, which it shows instead of the post when it wants a sign-in. */
+object FacebookLook {
+    fun isPlaceholder(u: String) = u.contains("static.xx.fbcdn.net/rsrc.php") || u.contains("/images/fb_icon") || u.contains("facebook.com/images/")
 }

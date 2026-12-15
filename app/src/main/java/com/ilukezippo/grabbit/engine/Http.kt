@@ -10,7 +10,7 @@ object Http {
 
     /** The phone's real browser identity (WebView's, without the "; wv" marker). */
     fun browserUa(ctx: android.content.Context): String =
-        runCatching { android.webkit.WebSettings.getDefaultUserAgent(ctx).replace("; wv", "") }.getOrDefault(MOBILE_UA)
+        runCatching { com.ilukezippo.grabbit.core.ChromeLook.userAgent(android.webkit.WebSettings.getDefaultUserAgent(ctx)) }.getOrDefault(MOBILE_UA)
 
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)

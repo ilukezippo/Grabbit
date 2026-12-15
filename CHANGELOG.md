@@ -2,6 +2,13 @@
 
 ## 1.3 (in testing)
 
+**Test 10:**
+- **Reddit:** share links from someone's profile (`reddit.com/u/…/s/…`) and posts on profiles (`/user/…/comments/…`) now work. Before, Grabbit didn't recognise them and gave "HTTP Error 403: Blocked". Checked on the emulator with the link that failed
+- **X pictures:** a post with pictures is now read from the post itself, so you get the pictures, not the author's profile picture. Age-restricted posts that X only shows to signed-in people are read from the post page with your X sign-in
+- **Facebook pictures:** read from the post page with your Facebook sign-in (Facebook shows nothing to visitors who aren't signed in; Grabbit now says so and offers Sign in to Facebook)
+- Sign-in pages: Google and Apple sign-in buttons (e.g. Reddit → Continue with Google) open in their own window and hand the sign-in back to the site (they ended on a white page). Back closes that window first
+- Grabbit's built-in browser now introduces itself like Chrome (some sites refuse to finish a sign-in in an app's browser)
+
 **Test 9 — every change below was checked on an Android 17 emulator (16 KB pages):**
 - **Fixed: on newer phones, every download that needs FFmpeg failed** ("ffmpeg not found" / "program alignment (4096) cannot be smaller than system page size"). Phones with 16 KB memory pages (Pixel 8 and later on Android 15+, and more phones from 2025 on) couldn't start FFmpeg because five of its picture libraries were built for 4 KB pages. Grabbit now ships those libraries rebuilt for 16 KB pages (they work on every phone). Checked: YouTube 720p (video + sound joined), YouTube MP3, TikTok, X 720p, Facebook, Reddit video, Instagram video, and the file converter (video → MP3)
 - **TikTok:** if the engine can't read a TikTok video, Grabbit reads it from TikTok's own page

@@ -45,7 +45,7 @@ class PostViewerActivity : AppCompatActivity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         // The same phone browser identity the sign-in used, so Instagram sees the same device.
-        web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
+        com.ilukezippo.grabbit.engine.WebLook.asChrome(web)
         BrowserFetch.installCatcher(web)
         web.webViewClient = object : WebViewClient() {
             // Stay here: ignore "open in the Instagram app" links (instagram://, intent://).
