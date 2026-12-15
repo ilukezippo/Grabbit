@@ -14,4 +14,10 @@ object ChromeLook {
         .replace(build, "")
         .replace(Regex("""\s*;\s*\)"""), ")")
         .replace(Regex("""\s{2,}"""), " ")
+
+    /** Chrome on a Windows computer, with the same Chrome version as this phone's. */
+    fun desktop(phoneUa: String): String {
+        val major = Regex("""Chrome/(\d+)""").find(phoneUa)?.groupValues?.get(1) ?: "143"
+        return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$major.0.0.0 Safari/537.36"
+    }
 }

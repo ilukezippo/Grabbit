@@ -2,6 +2,10 @@
 
 ## 1.3 (in testing)
 
+**Test 12:**
+- **Instagram sign-in works.** Instagram's phone website won't finish a sign-in inside an app: after the robot check it sends you to the Instagram app ("Open Instagram" / "Get the full experience with the tablet app") and never signs you in. Grabbit now signs in through Instagram's computer website, and its browsers present themselves to Instagram as Chrome on a computer in every detail Instagram checks. Checked on the emulator: signed in, a private account's post and stories from two accounts were found
+- Small, unchanged: the sign-in page looks like the computer site (pinch to zoom)
+
 **Test 11:**
 - **Facebook pictures work** (checked on the emulator with the post that failed). Facebook share links sent Grabbit's browser to "Web page not available" (the page tried to open the Facebook app); the browser now stays on the web page, and if a share link still won't open, Grabbit opens the post by its number. The post's pictures are read from the page with your sign-in, biggest first, without profile pictures
 

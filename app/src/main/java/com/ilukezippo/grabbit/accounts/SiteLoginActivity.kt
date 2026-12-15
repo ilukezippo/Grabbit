@@ -30,6 +30,15 @@ class SiteLoginActivity : AppCompatActivity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         com.ilukezippo.grabbit.engine.WebLook.asChrome(web)
+        if (site.id == "instagram") {
+            // Instagram's phone website won't finish a sign-in in an app (it sends people to the
+            // Instagram app instead). Its computer website signs in normally, so use that one.
+            com.ilukezippo.grabbit.engine.WebLook.asDesktop(web, com.ilukezippo.grabbit.engine.WebLook.INSTAGRAM_ORIGINS)
+            web.settings.useWideViewPort = true
+            web.settings.loadWithOverviewMode = true
+            web.settings.builtInZoomControls = true
+            web.settings.displayZoomControls = false
+        }
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
                 openAppLink(view, request.url.toString())

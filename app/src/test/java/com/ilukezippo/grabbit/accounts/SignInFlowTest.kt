@@ -44,9 +44,18 @@ class SignInFlowTest {
     }
 
     @Test fun signInScreenIsAPhoneBrowserThatStartsAtTheLoginPage() {
-        val a = Robolectric.buildActivity(SiteLoginActivity::class.java, SiteLoginActivity.intent(RuntimeEnvironment.getApplication(), "instagram")).setup().get()
+        val a = Robolectric.buildActivity(SiteLoginActivity::class.java, SiteLoginActivity.intent(RuntimeEnvironment.getApplication(), "reddit")).setup().get()
         val web = webOf(a)
         assertFalse("must not pretend to be a computer", "Windows NT" in web.settings.userAgentString)
+        assertFalse("; wv" in web.settings.userAgentString)
+        assertEquals("https://www.reddit.com/login/", shadowOf(web).lastLoadedUrl)
+    }
+
+    /** Instagram's phone site sends app browsers to the Instagram app; its computer site signs in. */
+    @Test fun instagramSignsInThroughItsComputerWebsite() {
+        val a = Robolectric.buildActivity(SiteLoginActivity::class.java, SiteLoginActivity.intent(RuntimeEnvironment.getApplication(), "instagram")).setup().get()
+        val web = webOf(a)
+        assertTrue("Windows NT" in web.settings.userAgentString)
         assertFalse("; wv" in web.settings.userAgentString)
         assertEquals("https://www.instagram.com/accounts/login/", shadowOf(web).lastLoadedUrl)
     }

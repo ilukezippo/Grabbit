@@ -67,6 +67,7 @@ object BrowserFetch {
             w.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) { if (anyPage || url.startsWith(newOrigin)) loaded.complete(Unit) }
             }
+            WebLook.forSite(w, newOrigin)
             w.loadUrl(newOrigin + "robots.txt")
         }
         withTimeout(30_000) { loaded.await() }
@@ -107,6 +108,7 @@ object BrowserFetch {
                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
                     request.url.scheme !in setOf("http", "https")
             }
+            WebLook.forSite(w, url)
             w.loadUrl(url)
         }
         origin = null // the page is no longer robots.txt; the next fetch() reloads its origin
@@ -127,6 +129,9 @@ object BrowserFetch {
         v.settings.javaScriptEnabled = true
         v.settings.domStorageEnabled = true
         WebLook.asChrome(v)
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) runCatching {
+            androidx.webkit.WebViewCompat.addDocumentStartJavaScript(v, WebLook.DESKTOP_JS, WebLook.INSTAGRAM_ORIGINS)
+        }
         CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
         v.addJavascriptInterface(Bridge(), "GrabbitWeb")
         // Give the off-screen browser a phone-sized viewport, so pages lay out and run as usual.
