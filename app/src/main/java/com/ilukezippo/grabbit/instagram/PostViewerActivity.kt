@@ -43,12 +43,11 @@ class PostViewerActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        // As a computer browser, so Instagram shows the post here instead of sending you to its app.
-        web.settings.userAgentString = com.ilukezippo.grabbit.engine.Http.DESKTOP_UA
-        web.settings.useWideViewPort = true
-        web.settings.loadWithOverviewMode = true
+        // The same phone browser identity the sign-in used, so Instagram sees the same device.
+        web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
         BrowserFetch.installCatcher(web)
         web.webViewClient = object : WebViewClient() {
+            // Stay here: ignore "open in the Instagram app" links (instagram://, intent://).
             override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
                 request.url.scheme !in setOf("http", "https")
         }

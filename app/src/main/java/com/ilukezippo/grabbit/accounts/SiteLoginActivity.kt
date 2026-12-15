@@ -28,29 +28,24 @@ class SiteLoginActivity : AppCompatActivity() {
         cm.setAcceptThirdPartyCookies(web, true)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        // Instagram's phone site sends people to its app after a security check; as a computer browser it stays on the page.
-        web.settings.userAgentString = if (site.id == "instagram") com.ilukezippo.grabbit.engine.Http.DESKTOP_UA
-            else web.settings.userAgentString.replace("; wv", "")
-        web.settings.useWideViewPort = true
-        web.settings.loadWithOverviewMode = true
+        web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
         web.webViewClient = object : WebViewClient() {
-            // Stay in this screen: ignore links that would open another app (instagram://, intent://, market://).
-            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
-                request.url.scheme !in setOf("http", "https")
             override fun onPageFinished(view: WebView, url: String) = check()
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = check()
         }
         setContentView(web)
-        // A fresh sign-in: drop this site's old cookies first, or a sign-in the site no longer
-        // accepts would look "signed in" and close this screen straight away.
-        SiteSessions.signOut(this, site)
+        // Done when a sign-in appears that wasn't here when the screen opened. (An old sign-in the
+        // site no longer accepts is still in the browser, so "any sign-in cookie" isn't enough.)
+        startCookies = cm.getCookie(site.cookieUrl)
         web.loadUrl(site.loginUrl)
     }
+
+    private var startCookies: String? = null
 
     private fun check() {
         if (done) return
         val header = CookieManager.getInstance().getCookie(site.cookieUrl) ?: return
-        if (NetscapeCookies.value(header, site.sessionCookie) == null) return
+        if (!Sites.isNewSignIn(site, startCookies, header)) return
         done = true
         // Give the site a moment to finish setting its cookies before saving.
         window.decorView.postDelayed({ finishLogin() }, 2500)

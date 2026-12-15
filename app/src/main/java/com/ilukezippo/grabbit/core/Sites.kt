@@ -11,16 +11,32 @@ data class Site(
     val sessionCookie: String,
     /** URL whose cookies the browser holds for this site. */
     val cookieUrl: String,
+    /**
+     * The cookies that make up a sign-in. Signing out removes only these; the site's other cookies
+     * (the ones it uses to recognise this phone) stay, so signing in again doesn't look like a new device.
+     */
+    val authCookies: List<String> = listOf(sessionCookie),
 )
 
 object Sites {
     val all = listOf(
-        Site("instagram", "Instagram", listOf(".instagram.com"), "https://www.instagram.com/accounts/login/", "sessionid", "https://www.instagram.com"),
-        Site("reddit", "Reddit", listOf(".reddit.com"), "https://www.reddit.com/login/", "reddit_session", "https://www.reddit.com"),
-        Site("x", "X (Twitter)", listOf(".x.com", ".twitter.com"), "https://x.com/i/flow/login", "auth_token", "https://x.com"),
-        Site("facebook", "Facebook", listOf(".facebook.com"), "https://m.facebook.com/login/", "c_user", "https://www.facebook.com"),
-        Site("tiktok", "TikTok", listOf(".tiktok.com"), "https://www.tiktok.com/login/phone-or-email/email", "sessionid", "https://www.tiktok.com"),
+        Site("instagram", "Instagram", listOf(".instagram.com"), "https://www.instagram.com/accounts/login/", "sessionid", "https://www.instagram.com",
+            listOf("sessionid", "ds_user_id", "rur", "shbid", "shbts")),
+        Site("reddit", "Reddit", listOf(".reddit.com"), "https://www.reddit.com/login/", "reddit_session", "https://www.reddit.com",
+            listOf("reddit_session", "token_v2", "loid")),
+        Site("x", "X (Twitter)", listOf(".x.com", ".twitter.com"), "https://x.com/i/flow/login", "auth_token", "https://x.com",
+            listOf("auth_token", "ct0", "twid", "kdt")),
+        Site("facebook", "Facebook", listOf(".facebook.com"), "https://m.facebook.com/login/", "c_user", "https://www.facebook.com",
+            listOf("c_user", "xs", "fr", "presence")),
+        Site("tiktok", "TikTok", listOf(".tiktok.com"), "https://www.tiktok.com/login/phone-or-email/email", "sessionid", "https://www.tiktok.com",
+            listOf("sessionid", "sessionid_ss", "sid_tt", "uid_tt", "uid_tt_ss", "sid_guard", "sid_ucp_v1", "ssid_ucp_v1")),
     )
+
+    /** True when [now] holds a sign-in that wasn't there (or was different) when the sign-in screen opened. */
+    fun isNewSignIn(site: Site, before: String?, now: String?): Boolean {
+        val value = now?.let { NetscapeCookies.value(it, site.sessionCookie) } ?: return false
+        return value != before?.let { NetscapeCookies.value(it, site.sessionCookie) }
+    }
 
     private val hosts = mapOf(
         "instagram" to listOf("instagram.com", "instagr.am"),
