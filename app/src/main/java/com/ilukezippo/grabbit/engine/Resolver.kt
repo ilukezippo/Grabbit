@@ -52,6 +52,8 @@ object Resolver {
             return@withContext Engine.info(ctx, url)
         } catch (e: Throwable) { e }
 
+        // TikTok often refuses yt-dlp ("Unexpected response from webpage request"): read its page instead.
+        if (TikTokClient.handles(url)) runCatching { TikTokClient.resolve(ctx, url) }.getOrNull()?.let { return@withContext it }
         runCatching { Fallbacks.twitter(url) }.getOrNull()?.let { return@withContext it }
         runCatching { Fallbacks.directFile(url) }.getOrNull()?.let { return@withContext it }
         if (ig == null) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }

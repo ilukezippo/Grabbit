@@ -39,7 +39,7 @@ object FFmpegRunner {
                 } else buf.append(c.toChar())
             }
             val code = p.waitFor()
-            if (code != 0) throw IllegalStateException(tail.joinToString("\n").takeLast(300))
+            if (code != 0) throw IllegalStateException(readable(tail.joinToString("\n")).takeLast(300))
         } finally {
             p.destroy()
         }
@@ -62,4 +62,7 @@ object FFmpegRunner {
     }
 
     fun remuxArgs(input: File, output: File) = listOf("-i", input.absolutePath, "-c", "copy", "-movflags", "+faststart", output.absolutePath)
+
+    /** Error text without the long install path of the program ("/data/app/~~…/lib/arm64/libffmpeg.so" → ffmpeg). */
+    fun readable(text: String): String = text.replace(Regex(""""?/data/app/[^\s"]*/lib(ffmpeg|ffprobe)\.so"?"""), "$1")
 }

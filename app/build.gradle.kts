@@ -19,8 +19,9 @@ android {
         applicationId = "com.ilukezippo.grabbit"
         minSdk = 24
         targetSdk = 35
-        versionCode = 23
-        versionName = "1.3-test8"
+        versionCode = 24
+        versionName = "1.3-test9"
+        if (project.hasProperty("emulatorTest")) versionNameSuffix = "-emu3"
     }
 
     signingConfigs {
@@ -35,6 +36,8 @@ android {
     }
 
     // One APK for every phone (64-bit and older 32-bit), so each release has a single download.
+    // Emulator test copies show errors in full (phone builds shorten them).
+    defaultConfig { buildConfigField("boolean", "EMULATOR_TEST", if (project.hasProperty("emulatorTest")) "true" else "false") }
     // -PemulatorTest=true adds x86_64, only for test copies run on the PC's Android emulator.
     defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + (if (project.hasProperty("emulatorTest")) listOf("x86_64") else emptyList()) } }
 
@@ -56,7 +59,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     lint { checkReleaseBuilds = false }
     testOptions {
         unitTests.isIncludeAndroidResources = true

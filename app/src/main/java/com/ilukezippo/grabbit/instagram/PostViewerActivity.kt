@@ -1,5 +1,6 @@
 package com.ilukezippo.grabbit.instagram
 
+import com.ilukezippo.grabbit.ui.keepClearOfSystemBars
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -55,7 +56,7 @@ class PostViewerActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             addView(hint, LinearLayout.LayoutParams(-1, -2))
             addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-        })
+        }.keepClearOfSystemBars())
         web.loadUrl("https://www.instagram.com/p/$shortcode/")
         handler.postDelayed(::look, 1500)
     }

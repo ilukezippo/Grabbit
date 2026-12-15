@@ -199,7 +199,8 @@ object Downloads {
             } else if (find(id)?.status != Status.CANCELED) {
                 val msg = (e.message ?: e.toString()).lines().firstOrNull { "ERROR" in it }?.substringAfter("ERROR:")?.trim()
                     ?: e.message?.lines()?.firstOrNull() ?: e.toString()
-                set(id) { it.copy(status = Status.FAILED, error = msg.take(240)) }
+                val full = if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST) (e.message ?: e.toString()).takeLast(900) else msg.take(240)
+                set(id) { it.copy(status = Status.FAILED, error = full) }
                 Notifications.done(app, id, task.spec.title, null, failed = true)
             }
         } finally {
@@ -241,7 +242,7 @@ object Downloads {
         Engine.awaitReady()
         val spec = task.spec
         val req = Engine.baseRequest(app, spec.url).apply {
-            addOption("-o", File(tmp, "%(title).70B [%(id)s].%(ext)s").absolutePath)
+            addOption("-o", File(tmp, com.ilukezippo.grabbit.core.FileNames.ytDlpTemplate(spec.title)).absolutePath)
             addOption("--no-playlist")
             addOption("--embed-metadata")
             SpeedArgs.args(fast, Engine.aria2Ready, spec.isLive).chunked(2).forEach { (k, v) -> addOption(k, v) }

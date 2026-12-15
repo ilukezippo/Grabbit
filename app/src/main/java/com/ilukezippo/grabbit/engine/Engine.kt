@@ -33,6 +33,7 @@ object Engine {
         _state.value = try {
             YoutubeDL.getInstance().init(ctx)
             FFmpeg.getInstance().init(ctx)
+            pageFixNote = runCatching { fixFfmpegForBigPages(ctx) }.getOrElse { "error: ${it.message ?: it}" }
             aria2Ready = runCatching { com.yausername.aria2c.Aria2c.getInstance().init(ctx) }.isSuccess
             EngineState.Ready(YoutubeDL.getInstance().versionName(ctx) ?: YoutubeDL.getInstance().version(ctx) ?: "?")
         } catch (e: Throwable) {
@@ -91,6 +92,29 @@ object Engine {
         val prefs = com.ilukezippo.grabbit.ui.Prefs(ctx)
         if (!com.ilukezippo.grabbit.core.EnginePolicy.due(prefs.engineUpdatedAt, System.currentTimeMillis())) return
         runCatching { update(ctx) }
+    }
+
+    /** See [com.ilukezippo.grabbit.core.PageSizeFix]: puts 16 KB-page WebP libraries into FFmpeg's unpacked package. */
+    /** What the 16 KB fix did at start (shown in Settings on emulator test copies). */
+    @Volatile var pageFixNote = ""
+        private set
+
+    private fun fixFfmpegForBigPages(ctx: Context): String {
+        val abi = com.ilukezippo.grabbit.core.PageSizeFix.assetAbi(ctx.applicationInfo.nativeLibraryDir)
+            ?: return "skipped (${ctx.applicationInfo.nativeLibraryDir})"
+        val dir = File(ctx.noBackupFilesDir, "youtubedl-android/packages/ffmpeg/usr/lib")
+        if (!dir.isDirectory) return "no folder $dir"
+        var replaced = 0
+        for (name in com.ilukezippo.grabbit.core.PageSizeFix.LIBS) {
+            val bytes = ctx.assets.open("webp16/$abi/$name").use { it.readBytes() }
+            val target = File(dir, name)
+            if (target.isFile && target.length() == bytes.size.toLong()) continue
+            val tmp = File(dir, "$name.new")
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }
+            replaced++
+        }
+        return "$abi: replaced $replaced"
     }
 
     fun ffmpegLibDirs(ctx: Context): String {

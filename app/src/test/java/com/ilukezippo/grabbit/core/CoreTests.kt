@@ -77,6 +77,14 @@ class InstagramIdsTest {
 }
 
 class FileNamesTest {
+    @Test fun templateUsesTheShownTitle() {
+        assertEquals("That small heart attack [%(id)s].%(ext)s", FileNames.ytDlpTemplate("That small heart attack."))
+        assertEquals("100%% real [%(id)s].%(ext)s", FileNames.ytDlpTemplate("100% real"))
+        assertEquals("%(title).70B [%(id)s].%(ext)s", FileNames.ytDlpTemplate(null))
+        assertEquals("%(title).70B [%(id)s].%(ext)s", FileNames.ytDlpTemplate("  "))
+        assertFalse(FileNames.ytDlpTemplate("a/b:c").substringBefore(" [").contains("/"))
+    }
+
     @Test fun sanitizes() {
         assertEquals("a_b_c_ d", FileNames.sanitize("a/b:c?  d"))
         assertEquals("مرحبا بالعالم", FileNames.sanitize("مرحبا بالعالم"))
@@ -455,5 +463,51 @@ class ProgressLineTest {
         assertEquals(45.3f, ProgressLine.percent("[download]  45.3% of 9.73MiB at 12.8MiB/s ETA 00:00"))
         assertNull(ProgressLine.percent("[Merger] Merging formats into \"x.mp4\""))
         assertNull(ProgressLine.percent("[youtube] aqz-KE-bpKQ: Downloading webpage"))
+    }
+}
+
+/** Real TikTok pages (trimmed to the api-data script). */
+class TikTokPageTest {
+    private fun page(n: String) = javaClass.classLoader!!.getResource("tiktok/$n.html")!!.readText()
+
+    @Test fun videoPageGivesItsVideo() {
+        val v = TikTokPage.parse(page("tt_video"))!!
+        assertEquals("hankgreen1", v.author)
+        assertEquals(21, v.duration)
+        assertTrue(v.playUrl.startsWith("https://") && "tiktok" in v.playUrl)
+    }
+
+    @Test fun removedVideoGivesNothing() {
+        assertNull(TikTokPage.parse(page("tt_gone")))
+        assertNull(TikTokPage.parse("<html>challenge</html>"))
+    }
+}
+
+class FfmpegErrorTextTest {
+    @Test fun installPathIsShortened() {
+        val raw = "CANNOT LINK EXECUTABLE \"/data/app/~~g_d6MPSG3wD0mXj31RNhBA==/com.ilukezippo.grabbit-N6r0vWDza_rXFd6iuY2Xyw==/lib/x86_64/libffmpeg.so\": library \"libfoo.so\" not found"
+        assertEquals("CANNOT LINK EXECUTABLE ffmpeg: library \"libfoo.so\" not found", com.ilukezippo.grabbit.engine.FFmpegRunner.readable(raw))
+    }
+}
+
+class PageSizeFixTest {
+    @Test fun picksTheInstalledAbi() {
+        assertEquals("arm64-v8a", PageSizeFix.assetAbi("/data/app/~~x==/com.ilukezippo.grabbit-y==/lib/arm64"))
+        assertEquals("x86_64", PageSizeFix.assetAbi("/data/app/~~x==/com.ilukezippo.grabbit-y==/lib/x86_64/"))
+        assertNull(PageSizeFix.assetAbi("/data/app/~~x==/com.ilukezippo.grabbit-y==/lib/arm"))
+    }
+
+    @Test fun everyLibraryIsShippedFor16KbPages() {
+        for (abi in listOf("arm64-v8a", "x86_64")) for (name in PageSizeFix.LIBS) {
+            val f = java.io.File("src/main/assets/webp16/$abi/$name")
+            assertTrue("$abi/$name missing", f.isFile)
+            // ELF program headers: every LOAD segment must be aligned to at least 16 KB.
+            val b = java.nio.ByteBuffer.wrap(f.readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val phoff = b.getLong(0x20).toInt(); val phentsize = b.getShort(0x36).toInt(); val phnum = b.getShort(0x38).toInt()
+            for (i in 0 until phnum) {
+                val o = phoff + i * phentsize
+                if (b.getInt(o) == 1) assertTrue("$abi/$name LOAD align", b.getLong(o + 0x30) >= 16384)
+            }
+        }
     }
 }

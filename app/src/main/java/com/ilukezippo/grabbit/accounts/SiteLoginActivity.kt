@@ -1,5 +1,6 @@
 package com.ilukezippo.grabbit.accounts
 
+import com.ilukezippo.grabbit.ui.keepClearOfSystemBars
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -35,7 +36,7 @@ class SiteLoginActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView, url: String) = check()
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = check()
         }
-        setContentView(web)
+        setContentView(android.widget.FrameLayout(this).apply { addView(web, -1, -1) }.keepClearOfSystemBars())
         webView = web
         // Done when a sign-in appears that wasn't here when the screen opened. (An old sign-in the
         // site no longer accepts is still in the browser, so "any sign-in cookie" isn't enough.)

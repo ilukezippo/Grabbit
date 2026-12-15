@@ -2,6 +2,13 @@
 
 ## 1.3 (in testing)
 
+**Test 9 — every change below was checked on an Android 17 emulator (16 KB pages):**
+- **Fixed: on newer phones, every download that needs FFmpeg failed** ("ffmpeg not found" / "program alignment (4096) cannot be smaller than system page size"). Phones with 16 KB memory pages (Pixel 8 and later on Android 15+, and more phones from 2025 on) couldn't start FFmpeg because five of its picture libraries were built for 4 KB pages. Grabbit now ships those libraries rebuilt for 16 KB pages (they work on every phone). Checked: YouTube 720p (video + sound joined), YouTube MP3, TikTok, X 720p, Facebook, Reddit video, Instagram video, and the file converter (video → MP3)
+- **TikTok:** if the engine can't read a TikTok video, Grabbit reads it from TikTok's own page
+- Downloads are named after the title Grabbit showed (a Reddit video was saved as "HLSPlaylist")
+- The sign-in pages (Instagram, Reddit, X, Facebook, TikTok) no longer slide under the clock and camera, so buttons at the top (like TikTok's back arrow) can be pressed, and the keyboard no longer covers the boxes
+- All five sign-in pages checked: each opens its site's normal phone login page
+
 **Tested on an Android emulator before release (test 8):**
 - **Instagram public posts, reels and carousels without signing in**, read from the post's own page in one plain request (no hidden browser). Tested: a video, a photo, a 4-picture carousel and a /reel/ link
 - **Fixed: a video post could be saved as its cover picture** (a 174 KB image instead of the video). Grabbit no longer saves a "picture shown on the page" as the post, on Instagram or on other sites' video pages
