@@ -46,6 +46,20 @@ object InstagramPublic {
         throw Refused("query: " + answers.distinct().joinToString("/"))
     }
 
+    /** The post's own web page, as someone not signed in gets it. */
+    suspend fun page(shortcode: String): String = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url("${BASE}p/$shortcode/")
+            .header("User-Agent", Http.DESKTOP_UA)
+            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+            .header("Accept-Language", "en-US,en;q=0.9")
+            .header("Sec-Fetch-Mode", "navigate").header("Sec-Fetch-Site", "none").header("Sec-Fetch-Dest", "document")
+            .build()
+        Http.client.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw Refused("HTTP ${r.code}")
+            r.body?.string() ?: ""
+        }
+    }
+
     private fun lsd(shortcode: String): String {
         token?.let { if (System.currentTimeMillis() - tokenAt < 10 * 60_000) return it }
         val req = Request.Builder().url("${BASE}p/$shortcode/")

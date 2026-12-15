@@ -19,8 +19,8 @@ android {
         applicationId = "com.ilukezippo.grabbit"
         minSdk = 24
         targetSdk = 35
-        versionCode = 22
-        versionName = "1.3-test7"
+        versionCode = 23
+        versionName = "1.3-test8"
     }
 
     signingConfigs {
@@ -35,7 +35,8 @@ android {
     }
 
     // One APK for every phone (64-bit and older 32-bit), so each release has a single download.
-    defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } }
+    // -PemulatorTest=true adds x86_64, only for test copies run on the PC's Android emulator.
+    defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + (if (project.hasProperty("emulatorTest")) listOf("x86_64") else emptyList()) } }
 
 
     buildTypes {

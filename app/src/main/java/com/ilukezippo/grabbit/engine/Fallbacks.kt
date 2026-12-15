@@ -31,8 +31,19 @@ object Fallbacks {
     private val contentRegex = Regex("""content=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
     private val titleRegex = Regex("""<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
 
+    private val typeRegex = Regex("""<meta[^>]+property=["']og:type["'][^>]*content=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+
     fun openGraph(url: String): MediaInfo? {
         val html = runCatching { Http.get(url) }.getOrNull() ?: return null
+        return openGraph(url, html)
+    }
+
+    /**
+     * The video or picture a web page offers through its og: tags. A video page (og:type video…)
+     * that gives no video link returns null: its picture is only the video's cover, and offering
+     * it as the download would be wrong.
+     */
+    fun openGraph(url: String, html: String): MediaInfo? {
         val found = linkedMapOf<String, Boolean>()
         metaRegex.findAll(html).forEach { m ->
             val content = contentRegex.find(m.value)?.groupValues?.get(1)?.replace("&amp;", "&") ?: return@forEach
@@ -40,6 +51,8 @@ object Fallbacks {
         }
         if (found.isEmpty()) return null
         val vids = found.filterValues { it }.keys
+        val videoPage = typeRegex.find(html)?.groupValues?.get(1)?.startsWith("video", ignoreCase = true) == true
+        if (videoPage && vids.isEmpty()) return null
         val items = if (vids.isNotEmpty()) listOf(DirectItem(vids.first(), true, found.filterValues { !it }.keys.firstOrNull()))
         else listOf(found.keys.first().let { DirectItem(it, false, it) })
         val title = titleRegex.find(html)?.groupValues?.get(1) ?: url.substringAfter("://").substringBefore('/')

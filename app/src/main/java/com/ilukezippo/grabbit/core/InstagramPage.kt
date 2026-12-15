@@ -34,9 +34,27 @@ object InstagramPage {
         return IgPost(files, m.optJSONObject("owner")?.optString("username")?.ifBlank { null }, caption, m.optDouble("video_duration", 0.0).toInt())
     }
 
-    /** The big picture the post page showed (put there by Grabbit's page reader), for photo posts. */
-    fun shownImage(html: String): String? =
-        Regex("""<meta name="grabbit-img" content="([^"]+)"""").find(html)?.groupValues?.get(1)?.replace("&amp;", "&")
+    /**
+     * The post as Instagram's own signed-out post page carries it (same shape as its API's items:
+     * video_versions, image_versions2, carousel_media, user, caption), or null.
+     */
+    fun signedOutItem(html: String, shortcode: String): JSONObject? {
+        val scripts = Regex("""<script type="application/json"[^>]*>([\s\S]*?)</script>""").findAll(html)
+        for (m in scripts) {
+            val body = m.groupValues[1]
+            if (shortcode !in body) continue
+            val json = runCatching { JSONObject(body) }.getOrNull() ?: continue
+            find(json, shortcode)?.let { return it }
+        }
+        return null
+    }
+
+    private fun find(o: Any?, code: String): JSONObject? = when (o) {
+        is JSONObject -> if (o.optString("code") == code && (o.has("video_versions") || o.has("image_versions2") || o.has("carousel_media"))) o
+            else o.keys().asSequence().firstNotNullOfOrNull { find(o.opt(it), code) }
+        is JSONArray -> (0 until o.length()).firstNotNullOfOrNull { find(o.opt(it), code) }
+        else -> null
+    }
 
     /** A short, readable hint of an unexpected answer, for the error details. */
     fun hint(body: String): String {
@@ -53,10 +71,9 @@ object InstagramPage {
 
     /** Files on the public embed page (…/p/<code>/embed/captioned/): video, photo or every part of a carousel. */
     fun embed(html: String): List<IgFile> {
-        media(html)?.let { m -> filesOf(m).let { if (it.isNotEmpty()) return it } }
-        val img = Regex("""<img[^>]*class="[^"]*EmbeddedMediaImage[^"]*"[^>]*\bsrc="([^"]+)"""").find(html)?.groupValues?.get(1)
-            ?: Regex("""<img[^>]*\bsrc="([^"]+)"[^>]*class="[^"]*EmbeddedMediaImage""").find(html)?.groupValues?.get(1)
-        return listOfNotNull(img?.replace("&amp;", "&")?.let { IgFile(it, false, it) })
+        // Only the post's own data counts: the bare picture shown on the page may be a video's
+        // cover image, and saving that instead of the video would be wrong.
+        return media(html)?.let { filesOf(it) } ?: emptyList()
     }
 
     /** Video, photo, or every part of a carousel, from a post in Instagram's web (GraphQL) shape. */

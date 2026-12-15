@@ -330,9 +330,9 @@ class InstagramPageTest {
         assertEquals(listOf(false, true), e.map { it.isVideo })
     }
 
-    @Test fun embedWithOnlyAPicture() {
-        assertEquals(listOf(IgFile("https://scontent.cdninstagram.com/v/only.jpg?stp=dst&_nc=1", false, "https://scontent.cdninstagram.com/v/only.jpg?stp=dst&_nc=1")),
-            InstagramPage.embed(page("embed_image_only")))
+    @Test fun embedWithOnlyAPictureGivesNothing() {
+        // A bare picture on the embed page may be a video's cover: never save it as the post.
+        assertTrue(InstagramPage.embed(page("embed_image_only")).isEmpty())
     }
 }
 
@@ -374,13 +374,86 @@ class InstagramCapturedTest {
         assertEquals("mshy.4", items.getJSONObject(0).getJSONObject("user").getString("username"))
     }
 
-    @Test fun largePictureShownOnThePage() {
-        assertEquals("https://scontent-ams2-1.cdninstagram.com/v/t51/photo_1080.jpg?stp=dst-jpg&_nc_ht=x", InstagramPage.shownImage(page("page_dom_image")))
-        assertNull(InstagramPage.shownImage(page("page_captured")))
-    }
-
     @Test fun shortHintOfAnUnexpectedAnswer() {
         assertEquals("<html> Page not found", InstagramPage.hint("<!DOCTYPE html><html><head><title>Page not found</title>"))
         assertEquals("for (;;);{\"error\":1}", InstagramPage.hint("for (;;);{\"error\":1}"))
+    }
+}
+
+/** Real signed-out Instagram post pages (trimmed to the script that holds the post). */
+class InstagramSignedOutPageTest {
+    private fun page(n: String) = javaClass.classLoader!!.getResource("instagram/$n.html")!!.readText()
+
+    @Test fun videoPostHasItsVideo() {
+        val m = InstagramPage.signedOutItem(page("ig_video_CoLINANJtMV"), "CoLINANJtMV")!!
+        assertEquals("nasa", m.getJSONObject("user").getString("username"))
+        assertTrue(m.getJSONArray("video_versions").getJSONObject(0).getString("url").startsWith("https://"))
+        assertTrue(".mp4" in m.getJSONArray("video_versions").getJSONObject(0).getString("url"))
+    }
+
+    @Test fun photoPostHasItsPicture() {
+        val m = InstagramPage.signedOutItem(page("ig_photo_CUgPAtcvN0m"), "CUgPAtcvN0m")!!
+        assertEquals("astrophysics_", m.getJSONObject("user").getString("username"))
+        assertFalse(m.has("video_versions") && m.optJSONArray("video_versions")?.length() ?: 0 > 0)
+        assertTrue(m.getJSONObject("image_versions2").getJSONArray("candidates").length() > 0)
+    }
+
+    @Test fun carouselPostHasEveryPart() {
+        val m = InstagramPage.signedOutItem(page("ig_carousel_CUKrhxINjpu"), "CUKrhxINjpu")!!
+        assertEquals("iss", m.getJSONObject("user").getString("username"))
+        assertEquals(4, m.getJSONArray("carousel_media").length())
+    }
+
+    @Test fun otherPostsOrLoginPagesGiveNothing() {
+        assertNull(InstagramPage.signedOutItem(page("ig_video_CoLINANJtMV"), "CUgPAtcvN0m"))
+        assertNull(InstagramPage.signedOutItem(page("page_login"), "CoLINANJtMV"))
+    }
+}
+
+class OpenGraphFallbackTest {
+    @Test fun videoPageWithOnlyACoverPictureGivesNothing() {
+        val html = """<meta property="og:type" content="video.other"><meta property="og:title" content="Big Buck Bunny"><meta property="og:image" content="https://i.ytimg.com/vi/x/maxresdefault.jpg">"""
+        assertNull(com.ilukezippo.grabbit.engine.Fallbacks.openGraph("https://www.youtube.com/watch?v=x", html))
+    }
+
+    @Test fun videoPageWithAVideoLinkGivesTheVideo() {
+        val html = """<meta property="og:type" content="video.other"><meta property="og:video" content="https://cdn.example.com/v.mp4"><meta property="og:image" content="https://cdn.example.com/c.jpg">"""
+        val m = com.ilukezippo.grabbit.engine.Fallbacks.openGraph("https://example.com/v", html)!!
+        assertEquals("https://cdn.example.com/v.mp4", m.direct.first().url)
+        assertTrue(m.direct.first().isVideo)
+    }
+
+    @Test fun picturePageGivesThePicture() {
+        val html = """<meta property="og:type" content="article"><meta property="og:image" content="https://cdn.example.com/p.jpg">"""
+        val m = com.ilukezippo.grabbit.engine.Fallbacks.openGraph("https://example.com/a", html)!!
+        assertEquals("https://cdn.example.com/p.jpg", m.direct.first().url)
+    }
+}
+
+class EnginePolicyTest {
+    private val day = 24L * 3600 * 1000
+    @Test fun freshInstallUpdatesAtOnceThenEveryFewDays() {
+        assertTrue(EnginePolicy.due(0, 10 * day))
+        assertFalse(EnginePolicy.due(10 * day, 11 * day))
+        assertTrue(EnginePolicy.due(10 * day, 13 * day))
+    }
+
+    @Test fun aRefusedDownloadUpdatesAndRetriesOnce() {
+        val err = "ERROR: [download] unable to download video data: HTTP Error 403: Forbidden"
+        assertTrue(EnginePolicy.retryAfterUpdate(err, 0, 10 * day))
+        assertTrue(EnginePolicy.retryAfterUpdate(err, 9 * day, 10 * day))
+        assertFalse("just updated: don't loop", EnginePolicy.retryAfterUpdate(err, 10 * day - 60_000, 10 * day))
+        assertFalse(EnginePolicy.retryAfterUpdate("ERROR: Unsupported URL", 0, 10 * day))
+        assertFalse(EnginePolicy.retryAfterUpdate(null, 0, 10 * day))
+    }
+}
+
+class ProgressLineTest {
+    @Test fun readsFastAndNormalProgress() {
+        assertEquals(28f, ProgressLine.percent("[#2089b0 1.2MiB/4.2MiB(28%) CN:8 DL:3.1MiB ETA:1s]"))
+        assertEquals(100f, ProgressLine.percent("[#a1 9.7MiB/9.7MiB(100%) CN:1 DL:12MiB]"))
+        assertEquals(45.3f, ProgressLine.percent("[download]  45.3% of 9.73MiB at 12.8MiB/s ETA 00:00"))
+        assertNull(ProgressLine.percent("[Merger] Merging formats into \"x.mp4\""))
+        assertNull(ProgressLine.percent("[youtube] aqz-KE-bpKQ: Downloading webpage"))
     }
 }

@@ -42,6 +42,9 @@ class Prefs(ctx: Context) {
     /** The first-launch walkthrough has been seen. */
     var tourSeen: Boolean
         get() = sp.getBoolean("tourSeen", false); set(v) = sp.edit().putBoolean("tourSeen", v).apply()
+    /** When the download engine was last updated on this phone (0 = never). */
+    var engineUpdatedAt: Long
+        get() = sp.getLong("engineUpdatedAt", 0L); set(v) = sp.edit().putLong("engineUpdatedAt", v).apply()
     var recordAudio: Boolean
         get() = sp.getBoolean("recAudio", true); set(v) = sp.edit().putBoolean("recAudio", v).apply()
 }

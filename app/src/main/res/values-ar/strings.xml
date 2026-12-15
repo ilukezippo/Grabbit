@@ -121,6 +121,7 @@
     <string name="viewer_hint">سيأخذه Grabbit فور ظهور المنشور. إذا طلب إنستغرام، سجّل الدخول هنا.</string>
     <string name="viewer_found">تم</string>
     <string name="login_confirm_in_app">إذا سألك %1$s \"هل هذا أنت؟\"، أكّد ذلك هناك، ثم ارجع هنا وسجّل الدخول من جديد.</string>
+    <string name="updating_engine">جارٍ تحديث محرك التحميل ثم المحاولة من جديد…</string>
     <string name="err_ig_session">لم يقبل إنستغرام تسجيل الدخول. اذهب إلى الإعدادات ← حساب إنستغرام، واضغط «تسجيل الخروج» ثم سجّل الدخول مجددًا.</string>
     <string name="err_ig_busy">إنستغرام يحدّ من الطلبات الآن. حاول مرة أخرى بعد بضع دقائق.</string>
     <string name="err_ig_gone">هذا المنشور غير متاح. ربما حُذف، أو أن الحساب خاص ولا تتابعه.</string>

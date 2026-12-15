@@ -44,6 +44,22 @@ fun clipboardLink(ctx: Context): String? = runCatching {
     LinkExtractor.extract(cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString())
 }.getOrNull()
 
+/**
+ * The copied link, read only when the clipboard holds one. On Android 12+ reading the clipboard
+ * shows "Grabbit pasted from your clipboard", so Grabbit first asks Android (without reading)
+ * whether the copied text looks like a link, and reads only then.
+ */
+fun clipboardLinkQuietly(ctx: Context): String? = runCatching {
+    val cm = ctx.getSystemService(ClipboardManager::class.java)
+    val d = cm.primaryClipDescription ?: return null
+    if (!d.hasMimeType("text/*")) return null
+    if (android.os.Build.VERSION.SDK_INT >= 31) {
+        if (d.classificationStatus != android.content.ClipDescription.CLASSIFICATION_COMPLETE) return null
+        if (d.getConfidenceScore(android.view.textclassifier.TextClassifier.TYPE_URL) < 0.5f) return null
+    }
+    clipboardLink(ctx)
+}.getOrNull()
+
 @Composable
 fun HomeScreen(vm: GrabViewModel, onQueued: () -> Unit) {
     val ctx = LocalContext.current
@@ -53,7 +69,11 @@ fun HomeScreen(vm: GrabViewModel, onQueued: () -> Unit) {
     var clip by remember { mutableStateOf<String?>(null) }
     // Android 10+ only lets an app read the clipboard once its window has focus, which comes after onResume.
     val focused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(focused) { if (focused) clip = clipboardLink(ctx)?.takeIf { it != Prefs(ctx).lastGrabbed } }
+    LaunchedEffect(focused) { if (focused) clip = clipboardLinkQuietly(ctx)?.takeIf { it != Prefs(ctx).lastGrabbed } }
+    // Pressing Grab closes the keyboard, so the result isn't hidden behind it.
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    fun grab(link: String? = null) { keyboard?.hide(); focus.clearFocus(); if (link == null) vm.grab() else vm.grab(link) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 24.dp),
@@ -77,16 +97,16 @@ fun HomeScreen(vm: GrabViewModel, onQueued: () -> Unit) {
                     if (input.isNotEmpty()) IconButton({ vm.reset() }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
                     else IconButton({
                         val link = clipboardLink(ctx)
-                        if (link != null) { vm.input.value = link; vm.grab(link) }
+                        if (link != null) { vm.input.value = link; grab(link) }
                         else Toast.makeText(ctx, R.string.no_clip_link, Toast.LENGTH_SHORT).show()
                     }) { Icon(Icons.Rounded.ContentPaste, stringResource(R.string.paste)) }
                 },
                 singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { vm.grab() }),
+                keyboardActions = KeyboardActions(onGo = { grab() }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = G.violet, unfocusedBorderColor = G.stroke, focusedContainerColor = G.surface2, unfocusedContainerColor = G.surface2),
             )
-            GradientButton({ vm.grab() }, Modifier.fillMaxWidth(), enabled = input.isNotBlank() && state !is GrabState.Loading) {
+            GradientButton({ grab() }, Modifier.fillMaxWidth(), enabled = input.isNotBlank() && state !is GrabState.Loading) {
                 if (state is GrabState.Loading) {
                     CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp)); Text(stringResource(R.string.fetching))
@@ -96,7 +116,7 @@ fun HomeScreen(vm: GrabViewModel, onQueued: () -> Unit) {
 
         val c = clip
         if (c != null && input.isBlank() && state is GrabState.Idle) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(G.surface2).clickableNoRipple { vm.input.value = c; vm.grab(c) }.padding(14.dp),
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(G.surface2).clickableNoRipple { vm.input.value = c; grab(c) }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.AssignmentReturned, null, tint = G.pink)
                 Spacer(Modifier.width(10.dp))

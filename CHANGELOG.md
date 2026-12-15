@@ -2,6 +2,13 @@
 
 ## 1.3 (in testing)
 
+**Tested on an Android emulator before release (test 8):**
+- **Instagram public posts, reels and carousels without signing in**, read from the post's own page in one plain request (no hidden browser). Tested: a video, a photo, a 4-picture carousel and a /reel/ link
+- **Fixed: a video post could be saved as its cover picture** (a 174 KB image instead of the video). Grabbit no longer saves a "picture shown on the page" as the post, on Instagram or on other sites' video pages
+- **The download engine updates itself**: right after installing and then every few days. A fresh install used to keep the old engine inside the app, and YouTube refused it (HTTP 403). If a site still refuses a download, Grabbit updates the engine and tries once more
+- The keyboard closes when you press Grab
+- Grabbit reads the clipboard only when it holds a link, so Android's "Grabbit pasted from your clipboard" notice no longer appears for nothing
+
 - In the sign-in screen, a site's "Open <app>" button (Instagram uses it to confirm an unusual sign-in) now opens that site's own app; back in Grabbit the sign-in page starts again. Without the app, Grabbit follows the site's own web address for that case. No other app can be opened from there
 - The sign-in screen works like 1.1 again, and signing out removes only the sign-in itself, not the cookies a site uses to recognise your phone
 - When Grabbit can't get an Instagram post by itself, the message offers **Open the post in Grabbit**: the post opens in a visible browser with your sign-in, and Grabbit grabs it as soon as it shows

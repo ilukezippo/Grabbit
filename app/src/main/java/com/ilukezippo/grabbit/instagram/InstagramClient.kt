@@ -38,11 +38,16 @@ class InstagramClient(private val ctx: Context) {
         // 0. What the visible post viewer just found for this post (the user opened it there).
         PostHandoff.take(shortcode)?.let { html ->
             InstagramPage.webInfoItems(html)?.let { return postInfo(it.getJSONObject(0), shortcode, url) }
-            InstagramPage.shownImage(html)?.let { img ->
-                return MediaInfo(url, "instagram_$shortcode", img, 0, null, "Instagram", emptyList(), false, 1, listOf(DirectItem(img, false, img)))
-            }
+            InstagramPage.signedOutItem(html, shortcode)?.let { return postInfo(it, shortcode, url) }
         }
-        // 1. Instagram's signed-out web query: one quick request, no browser, no account (public posts).
+        // 1. The post's own page, loaded plainly without a sign-in: public posts carry their
+        //    video/photo links there. One quick request, no browser, no account.
+        try {
+            val item = InstagramPage.signedOutItem(InstagramPublic.page(shortcode), shortcode)
+            if (item != null) return postInfo(item, shortcode, url)
+            steps += "post page: no post"
+        } catch (e: Throwable) { note("post page", e) }
+        // 1b. Instagram's signed-out web query: one quick request, no browser, no account (public posts).
         try {
             val p = InstagramPublic.post(ctx, shortcode)
             val items = p.files.map { DirectItem(it.url, it.isVideo, it.thumb) }
@@ -71,11 +76,7 @@ class InstagramClient(private val ctx: Context) {
                 25_000, BrowserFetch.IG_TAIL) { title = it }
             val items = html?.let { InstagramPage.webInfoItems(it) }
             if (items != null) return postInfo(items.getJSONObject(0), shortcode, url)
-            val shown = html?.let { InstagramPage.shownImage(it) }
-            if (shown != null) {
-                val item = DirectItem(shown, false, shown)
-                return MediaInfo(url, "instagram_$shortcode", shown, 0, null, "Instagram", emptyList(), false, 1, listOf(item))
-            }
+            html?.let { InstagramPage.signedOutItem(it, shortcode) }?.let { return postInfo(it, shortcode, url) }
             steps += "page: " + when { html == null -> "no post (${title.take(40)})"; "/accounts/login" in html.take(3000) -> "login"; else -> "no post data" }
         } catch (e: Throwable) { note("page", e) }
         // 4. The public embed page: works for public posts even without a sign-in.

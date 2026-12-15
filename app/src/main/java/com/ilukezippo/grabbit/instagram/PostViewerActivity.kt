@@ -65,7 +65,7 @@ class PostViewerActivity : AppCompatActivity() {
         if (done || isFinishing) return
         web.evaluateJavascript("document.documentElement.outerHTML+(${BrowserFetch.IG_TAIL})") { raw ->
             val html = runCatching { org.json.JSONArray("[$raw]").optString(0, "") }.getOrNull().orEmpty()
-            val found = InstagramPage.webInfoItems(html) != null || InstagramPage.shownImage(html) != null
+            val found = InstagramPage.webInfoItems(html) != null || InstagramPage.signedOutItem(html, shortcode) != null
             if (found && !done) {
                 done = true
                 PostHandoff.put(shortcode, html)

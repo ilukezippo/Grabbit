@@ -1,5 +1,7 @@
 package com.ilukezippo.grabbit.engine
 
+import kotlinx.coroutines.sync.withLock
+
 import android.content.Context
 import com.ilukezippo.grabbit.instagram.InstagramSession
 import com.yausername.ffmpeg.FFmpeg
@@ -38,9 +40,13 @@ object Engine {
         }
     }
 
+    /** True while the engine is being replaced by a newer version; nothing should run it meanwhile. */
+    private val replacing = MutableStateFlow(false)
+
     suspend fun awaitReady() {
         val s = _state.first { it !is EngineState.Loading }
         if (s is EngineState.Failed) throw IllegalStateException(s.message)
+        replacing.first { !it }
     }
 
     /** Adds options every yt-dlp call should have (cookies, UA niceties). */
@@ -62,12 +68,29 @@ object Engine {
         MediaInfo.fromJson(JSONObject(resp.out.trim().lines().last { it.startsWith("{") }), url)
     }
 
+    private val updating = kotlinx.coroutines.sync.Mutex()
+
     suspend fun update(ctx: Context): String = withContext(Dispatchers.IO) {
         awaitReady()
-        val status = YoutubeDL.getInstance().updateYoutubeDL(ctx, YoutubeDL.UpdateChannel.STABLE)
-        val v = YoutubeDL.getInstance().versionName(ctx) ?: YoutubeDL.getInstance().version(ctx) ?: "?"
-        _state.value = EngineState.Ready(v)
-        "${status?.name ?: "DONE"}|$v"
+        updating.withLock {
+            replacing.value = true
+            val status = try { YoutubeDL.getInstance().updateYoutubeDL(ctx, YoutubeDL.UpdateChannel.STABLE) } finally { replacing.value = false }
+            val v = YoutubeDL.getInstance().versionName(ctx) ?: YoutubeDL.getInstance().version(ctx) ?: "?"
+            com.ilukezippo.grabbit.ui.Prefs(ctx).engineUpdatedAt = System.currentTimeMillis()
+            _state.value = EngineState.Ready(v)
+            "${status?.name ?: "DONE"}|$v"
+        }
+    }
+
+    /**
+     * Keeps the engine current without the user doing anything: right after a fresh install (the
+     * copy inside the app is old, and YouTube refuses old versions) and then every few days.
+     * Quiet: if there's no network it simply tries again next time.
+     */
+    suspend fun autoUpdate(ctx: Context) {
+        val prefs = com.ilukezippo.grabbit.ui.Prefs(ctx)
+        if (!com.ilukezippo.grabbit.core.EnginePolicy.due(prefs.engineUpdatedAt, System.currentTimeMillis())) return
+        runCatching { update(ctx) }
     }
 
     fun ffmpegLibDirs(ctx: Context): String {

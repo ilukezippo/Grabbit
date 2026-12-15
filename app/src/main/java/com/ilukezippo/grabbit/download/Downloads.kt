@@ -210,7 +210,21 @@ object Downloads {
         }
     }
 
-    private suspend fun fetchWithYtDlp(app: GrabbitApp, task: DownloadTask, tmp: File): List<File> {
+    private suspend fun fetchWithYtDlp(app: GrabbitApp, task: DownloadTask, tmp: File): List<File> = try {
+        fetchWithYtDlpFastOrPlain(app, task, tmp)
+    } catch (e: Throwable) {
+        // The site refused the engine (e.g. YouTube's HTTP 403 for an old yt-dlp): update it and try once more.
+        val prefs = com.ilukezippo.grabbit.ui.Prefs(app)
+        if (e is YoutubeDL.CanceledException || e is kotlinx.coroutines.CancellationException || find(task.id)?.status == Status.CANCELED ||
+            !com.ilukezippo.grabbit.core.EnginePolicy.retryAfterUpdate(e.message, prefs.engineUpdatedAt, System.currentTimeMillis())) throw e
+        set(task.id) { it.copy(progress = -1f, detail = app.getString(com.ilukezippo.grabbit.R.string.updating_engine)) }
+        Engine.update(app)
+        tmp.listFiles()?.forEach { it.deleteRecursively() }
+        set(task.id) { it.copy(progress = -1f, detail = "") }
+        fetchWithYtDlpFastOrPlain(app, task, tmp)
+    }
+
+    private suspend fun fetchWithYtDlpFastOrPlain(app: GrabbitApp, task: DownloadTask, tmp: File): List<File> {
         val fast = com.ilukezippo.grabbit.ui.Prefs(app).fastDownloads && !task.spec.isLive
         return try {
             fetchWithYtDlp(app, task, tmp, fast)
@@ -247,7 +261,9 @@ object Downloads {
             }
         }
         YoutubeDL.getInstance().execute(req, task.id) { progress, eta, line ->
-            set(task.id) { it.copy(progress = progress, etaSec = eta, detail = line.takeLast(90)) }
+            // With fast downloads the library can't read aria2c's progress; read it from the line.
+            val p = if (progress > 0f) progress else com.ilukezippo.grabbit.core.ProgressLine.percent(line) ?: progress
+            set(task.id) { it.copy(progress = p, etaSec = eta, detail = line.takeLast(90)) }
         }
         return if (spec.isLive) finishLive(app, tmp) else outputs(tmp)
     }
