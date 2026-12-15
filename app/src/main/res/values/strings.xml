@@ -116,6 +116,7 @@
     <string name="viewer_open">Open the post in Grabbit</string>
     <string name="viewer_hint">Grabbit grabs it as soon as the post shows. If Instagram asks, sign in here.</string>
     <string name="viewer_found">Got it</string>
+    <string name="login_confirm_in_app">If %1$s asks \"Was this you?\", confirm it there, then come back here and sign in again.</string>
     <string name="err_ig_session">Instagram didn\'t accept the sign-in. Go to Settings → Instagram account, tap Sign out, then sign in again.</string>
     <string name="err_ig_busy">Instagram is limiting requests right now. Try again in a few minutes.</string>
     <string name="err_ig_gone">This post isn\'t available. It may have been deleted, or the account is private and you don\'t follow it.</string>

@@ -2,7 +2,8 @@
 
 ## 1.3 (in testing)
 
-- Signing in works like 1.1 again. Signing out now removes only the sign-in itself, not the cookies a site uses to recognise your phone (removing those made Instagram ask "are you a robot?" and then send you to its app)
+- In the sign-in screen, a site's "Open <app>" button (Instagram uses it to confirm an unusual sign-in) now opens that site's own app; back in Grabbit the sign-in page starts again. Without the app, Grabbit follows the site's own web address for that case. No other app can be opened from there
+- The sign-in screen works like 1.1 again, and signing out removes only the sign-in itself, not the cookies a site uses to recognise your phone
 - When Grabbit can't get an Instagram post by itself, the message offers **Open the post in Grabbit**: the post opens in a visible browser with your sign-in, and Grabbit grabs it as soon as it shows
 - Private Instagram posts (accounts you follow): Grabbit opens the post in its built-in browser and reads the answer Instagram's own web app receives; for photos it can also take the big picture shown on the page
 - Settings shows the engine as "yt-dlp 2026.12.12" (the name was doubled)

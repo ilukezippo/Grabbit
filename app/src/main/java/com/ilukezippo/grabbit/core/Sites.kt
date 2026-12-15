@@ -16,20 +16,22 @@ data class Site(
      * (the ones it uses to recognise this phone) stay, so signing in again doesn't look like a new device.
      */
     val authCookies: List<String> = listOf(sessionCookie),
+    /** The site's own Android app, which its sign-in page may ask to open (to confirm an unusual sign-in). */
+    val appPackage: String? = null,
 )
 
 object Sites {
     val all = listOf(
         Site("instagram", "Instagram", listOf(".instagram.com"), "https://www.instagram.com/accounts/login/", "sessionid", "https://www.instagram.com",
-            listOf("sessionid", "ds_user_id", "rur", "shbid", "shbts")),
+            listOf("sessionid", "ds_user_id", "rur", "shbid", "shbts"), "com.instagram.android"),
         Site("reddit", "Reddit", listOf(".reddit.com"), "https://www.reddit.com/login/", "reddit_session", "https://www.reddit.com",
-            listOf("reddit_session", "token_v2", "loid")),
+            listOf("reddit_session", "token_v2", "loid"), "com.reddit.frontpage"),
         Site("x", "X (Twitter)", listOf(".x.com", ".twitter.com"), "https://x.com/i/flow/login", "auth_token", "https://x.com",
-            listOf("auth_token", "ct0", "twid", "kdt")),
+            listOf("auth_token", "ct0", "twid", "kdt"), "com.twitter.android"),
         Site("facebook", "Facebook", listOf(".facebook.com"), "https://m.facebook.com/login/", "c_user", "https://www.facebook.com",
-            listOf("c_user", "xs", "fr", "presence")),
+            listOf("c_user", "xs", "fr", "presence"), "com.facebook.katana"),
         Site("tiktok", "TikTok", listOf(".tiktok.com"), "https://www.tiktok.com/login/phone-or-email/email", "sessionid", "https://www.tiktok.com",
-            listOf("sessionid", "sessionid_ss", "sid_tt", "uid_tt", "uid_tt_ss", "sid_guard", "sid_ucp_v1", "ssid_ucp_v1")),
+            listOf("sessionid", "sessionid_ss", "sid_tt", "uid_tt", "uid_tt_ss", "sid_guard", "sid_ucp_v1", "ssid_ucp_v1"), "com.zhiliaoapp.musically"),
     )
 
     /** True when [now] holds a sign-in that wasn't there (or was different) when the sign-in screen opened. */

@@ -71,3 +71,61 @@ class SignInFlowTest {
         assertNotNull(SiteSessions.header(RuntimeEnvironment.getApplication(), Sites.byId("instagram")!!))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class SignInAppLinkTest {
+    // The link Instagram's "Open Instagram" button uses (shortened), with its fallback web address.
+    private val link = "intent://instagram.com/_n/mainfeed?ig_mid=E7A4&utm_source=instagramweb#Intent;package=com.instagram.android;scheme=https;" +
+        "S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com%2F%3Fig_mid%3DE7A4;end"
+
+    private fun open(): Pair<SiteLoginActivity, WebView> {
+        val a = Robolectric.buildActivity(SiteLoginActivity::class.java, SiteLoginActivity.intent(RuntimeEnvironment.getApplication(), "instagram")).setup().get()
+        fun find(v: android.view.View): WebView? = when (v) {
+            is WebView -> v
+            is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+            else -> null
+        }
+        return a to find(a.window.decorView)!!
+    }
+
+    private fun tap(web: WebView, url: String): Boolean {
+        val req = object : android.webkit.WebResourceRequest {
+            override fun getUrl() = android.net.Uri.parse(url)
+            override fun isForMainFrame() = true
+            override fun isRedirect() = false
+            override fun hasGesture() = true
+            override fun getMethod() = "GET"
+            override fun getRequestHeaders() = emptyMap<String, String>()
+        }
+        return shadowOf(web).webViewClient.shouldOverrideUrlLoading(web, req)
+    }
+
+    @Test fun openInstagramOpensTheInstagramAppOnly() {
+        val pm = shadowOf(RuntimeEnvironment.getApplication().packageManager)
+        pm.installPackage(android.content.pm.PackageInfo().apply { packageName = "com.instagram.android" })
+        val launch = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER).setPackage("com.instagram.android")
+        pm.addResolveInfoForIntent(launch, android.content.pm.ResolveInfo().apply {
+            activityInfo = android.content.pm.ActivityInfo().apply { packageName = "com.instagram.android"; name = "Main" } })
+        val (a, web) = open()
+        assertTrue(tap(web, link))
+        val started = shadowOf(a).nextStartedActivity
+        assertEquals("com.instagram.android", started?.`package`)
+        assertEquals(null, started?.component)
+    }
+
+    @Test fun withoutTheAppItFollowsInstagramsWebAddress() {
+        val (a, web) = open()
+        assertTrue(tap(web, link))
+        assertEquals(null, shadowOf(a).nextStartedActivity)
+        assertEquals("https://www.instagram.com/?ig_mid=E7A4", shadowOf(web).lastLoadedUrl)
+    }
+
+    @Test fun otherAppsAreNeverOpened() {
+        val (a, web) = open()
+        assertTrue(tap(web, "intent://x#Intent;package=com.evil.app;S.browser_fallback_url=javascript%3Aalert(1);end"))
+        assertEquals(null, shadowOf(a).nextStartedActivity)
+        assertEquals("https://www.instagram.com/accounts/login/", shadowOf(web).lastLoadedUrl)
+        assertTrue(tap(web, "market://details?id=com.instagram.android"))
+        assertFalse(tap(web, "https://www.instagram.com/accounts/login/"))
+    }
+}
