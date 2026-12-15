@@ -34,6 +34,9 @@ class SiteLoginActivity : AppCompatActivity() {
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = check()
         }
         setContentView(web)
+        // A fresh sign-in: drop this site's old cookies first, or a sign-in the site no longer
+        // accepts would look "signed in" and close this screen straight away.
+        SiteSessions.signOut(this, site)
         web.loadUrl(site.loginUrl)
     }
 

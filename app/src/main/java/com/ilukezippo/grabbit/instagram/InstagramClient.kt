@@ -14,7 +14,7 @@ import org.json.JSONObject
 class IgNoStories(val user: String) : Exception("No active stories for @$user")
 
 /** Every way of reading a story or post failed; [steps] says what Instagram answered at each. */
-class IgStepsError(val steps: List<String>, val isPost: Boolean = false, val signedOut: Boolean = false, val notSignedIn: Boolean = false) : Exception(steps.joinToString(" · "))
+class IgStepsError(val steps: List<String>, val isPost: Boolean = false, val signedOut: Boolean = false, val notSignedIn: Boolean = false, val rejected: Boolean = false) : Exception(steps.joinToString(" · "))
 
 /** Uses the signed-in web session to read posts, carousels (photos + videos) and stories. */
 class InstagramClient(private val ctx: Context) {
@@ -28,7 +28,12 @@ class InstagramClient(private val ctx: Context) {
     private suspend fun post(shortcode: String, url: String): MediaInfo {
         val steps = mutableListOf<String>()
         fun note(step: String, e: Throwable) {
-            steps += "$step: " + ((e as? InstagramWeb.IgHttpError)?.code?.let { "HTTP $it" } ?: e.message?.take(60) ?: e.javaClass.simpleName)
+            steps += "$step: " + when {
+                e is InstagramWeb.IgLoginPage -> e.message
+                e is InstagramWeb.IgHttpError && e.code in 200..299 -> "not post data"
+                e is InstagramWeb.IgHttpError -> "HTTP ${e.code}"
+                else -> e.message?.take(60) ?: e.javaClass.simpleName
+            }
         }
         // 1. Instagram's signed-out web query: one quick request, no browser, no account (public posts).
         try {
@@ -42,12 +47,16 @@ class InstagramClient(private val ctx: Context) {
         val inBrowser = signedIn && withContext(Dispatchers.Main) { com.ilukezippo.grabbit.accounts.SiteSessions.restoreToBrowser(ctx, site) }
         if (signedIn && !inBrowser) steps += "browser: not signed in"
         // 2. Instagram's own API, as the signed-in browser (private posts you can see).
+        var rejected = false
         if (inBrowser) try {
             val item = api("media/${InstagramIds.shortcodeToMediaId(shortcode)}/info/").getJSONArray("items").getJSONObject(0)
             return postInfo(item, shortcode, url)
-        } catch (e: Throwable) { note("api", e) }
+        } catch (e: Throwable) {
+            note("api", e)
+            rejected = e is InstagramWeb.IgLoginPage || (e is InstagramWeb.IgHttpError && (e.code == 401 || e.code == 403))
+        }
         // 3. The post page itself, opened like a person would; it carries the same data.
-        if (inBrowser) try {
+        if (inBrowser && !rejected) try {
             var title = ""
             val html = BrowserFetch.visit(ctx, "https://www.instagram.com/p/$shortcode/",
                 "document.documentElement.innerHTML.indexOf('xdt_api__v1__media__shortcode__web_info')>=0 || location.pathname.indexOf('/accounts/login')==0",
@@ -68,6 +77,11 @@ class InstagramClient(private val ctx: Context) {
             }
             steps += "embed: " + if (r.status in 200..299) "nothing" else "HTTP ${r.status}"
         } catch (e: Throwable) { note("embed", e) }
+        if (rejected) {
+            // Instagram no longer takes this sign-in: clear it, so signing in again starts clean.
+            withContext(Dispatchers.Main) { InstagramSession.logout(ctx) }
+            throw IgStepsError(steps, isPost = true, rejected = true)
+        }
         throw IgStepsError(steps, isPost = true, signedOut = signedIn && !inBrowser, notSignedIn = !signedIn)
     }
 
@@ -83,7 +97,12 @@ class InstagramClient(private val ctx: Context) {
     private suspend fun story(username: String, mediaId: String?, url: String): MediaInfo {
         val steps = mutableListOf<String>()
         fun note(step: String, e: Throwable) {
-            steps += "$step: " + ((e as? InstagramWeb.IgHttpError)?.code?.let { "HTTP $it" } ?: e.message?.take(60) ?: e.javaClass.simpleName)
+            steps += "$step: " + when {
+                e is InstagramWeb.IgLoginPage -> e.message
+                e is InstagramWeb.IgHttpError && e.code in 200..299 -> "not post data"
+                e is InstagramWeb.IgHttpError -> "HTTP ${e.code}"
+                else -> e.message?.take(60) ?: e.javaClass.simpleName
+            }
         }
         val site = com.ilukezippo.grabbit.core.Sites.byId("instagram")!!
         if (!withContext(Dispatchers.Main) { com.ilukezippo.grabbit.accounts.SiteSessions.restoreToBrowser(ctx, site) })

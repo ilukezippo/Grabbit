@@ -16,9 +16,13 @@ object InstagramWeb {
 
     class IgHttpError(val code: Int, body: String) : Exception("Instagram answered $code: ${body.take(160)}")
 
+    /** Instagram sent the request to its login (or security check) page: it no longer accepts this sign-in. */
+    class IgLoginPage(val url: String) : Exception(if ("/challenge" in url) "security check" else "login page")
+
     /** GET https://www.instagram.com/api/v1/[path] as the signed-in browser. */
     suspend fun api(ctx: Context, path: String): JSONObject {
         val r = BrowserFetch.fetch(ctx, ORIGIN, ORIGIN + "api/v1/" + path, API_HEADERS)
+        if ("/accounts/login" in r.url || "/challenge" in r.url) throw IgLoginPage(r.url)
         if (r.status !in 200..299 || !r.body.trimStart().startsWith("{")) throw IgHttpError(r.status, r.body)
         return JSONObject(r.body)
     }

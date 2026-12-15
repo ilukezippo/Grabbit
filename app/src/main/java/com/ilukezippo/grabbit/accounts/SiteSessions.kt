@@ -68,7 +68,8 @@ object SiteSessions {
     fun signOut(ctx: Context, site: Site) {
         val cm = CookieManager.getInstance()
         // Expire only this site's cookies, so other sign-ins stay.
-        header(ctx, site)?.split(';')?.map { it.trim().substringBefore('=') }?.filter { it.isNotBlank() }?.forEach { name ->
+        val names = listOfNotNull(header(ctx, site), cm.getCookie(site.cookieUrl)).flatMap { h -> h.split(';').map { it.trim().substringBefore('=') } }
+        names.filter { it.isNotBlank() }.distinct().forEach { name ->
             site.domains.forEach { d -> cm.setCookie(site.cookieUrl, "$name=; Max-Age=0; Path=/; Domain=$d") }
             cm.setCookie(site.cookieUrl, "$name=; Max-Age=0; Path=/")
         }

@@ -73,10 +73,11 @@ object Resolver {
         throw ResolveException(cleanError(raw))
     }
 
-    private fun needsSignIn(e: Throwable?) = (e is IgStepsError && (e.signedOut || e.notSignedIn)) ||
+    private fun needsSignIn(e: Throwable?) = (e is IgStepsError && (e.signedOut || e.notSignedIn || e.rejected)) ||
         (e is InstagramWeb.IgHttpError && (e.code == 401 || e.code == 403))
 
     private fun igMessage(ctx: Context, e: Throwable?, user: String?): String = when {
+        e is IgStepsError && e.rejected -> ctx.getString(R.string.err_ig_rejected) + "\n\n(" + e.steps.joinToString(" · ") + ")"
         e is IgStepsError && e.signedOut -> ctx.getString(R.string.err_ig_signed_out)
         e is IgStepsError && e.notSignedIn -> ctx.getString(R.string.err_ig_login) + "\n\n(" + e.steps.joinToString(" · ") + ")"
         e is IgStepsError && e.isPost -> ctx.getString(R.string.err_ig_post_steps, e.steps.joinToString(" · "))

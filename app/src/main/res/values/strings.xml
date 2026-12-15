@@ -112,6 +112,7 @@
     <string name="err_ig_no_story">@%s has no story to download right now. Stories disappear after 24 hours.</string>
     <string name="err_ig_signed_out">Your Instagram sign-in is gone from Grabbit (this can happen after an Android or app update). Tap Sign in to Instagram to sign in again.</string>
     <string name="err_ig_post_steps">Instagram didn\'t give Grabbit this post. If it keeps happening, send a screenshot of this message to the developer.\n\n%s</string>
+    <string name="err_ig_rejected">Instagram no longer accepts Grabbit\'s sign-in, so private posts can\'t be opened. Grabbit signed you out; tap Sign in to Instagram to sign in again.</string>
     <string name="err_ig_session">Instagram didn\'t accept the sign-in. Go to Settings → Instagram account, tap Sign out, then sign in again.</string>
     <string name="err_ig_busy">Instagram is limiting requests right now. Try again in a few minutes.</string>
     <string name="err_ig_gone">This post isn\'t available. It may have been deleted, or the account is private and you don\'t follow it.</string>
