@@ -92,7 +92,7 @@ object Resolver {
             val site = Sites.forUrl(url)
             if (site == null) throw ResolveException(ctx.getString(R.string.err_needs_login_generic))
             if (SiteSessions.isSignedIn(ctx, site)) throw ResolveException(ctx.getString(R.string.err_still_blocked, site.name))
-            if (site.id == "youtube") throw ResolveException(ctx.getString(R.string.err_youtube_bot), site.id)
+            if (site.id == "youtube") throw ResolveException(ctx.getString(R.string.err_youtube_bot))
             throw ResolveException(ctx.getString(R.string.err_needs_login, site.name), site.id)
         }
         if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST && Fallbacks.isFacebook(url)) throw ResolveException(cleanError(raw) + "\n\nFB: " + Fallbacks.fbNote)

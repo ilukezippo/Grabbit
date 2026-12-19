@@ -41,7 +41,13 @@ object Sites {
     )
 
     /** Sites whose sign-in page refuses a phone app's browser, so Grabbit signs in through their computer website. */
-    val desktopSignIn = setOf("instagram", "youtube")
+    val desktopSignIn = setOf("instagram")
+
+    /**
+     * Sites that can't be signed in to inside an app at all (Google refuses every app browser:
+     * "This browser or app may not be secure"): the sign-in is imported from a cookies.txt file instead.
+     */
+    val fileSignIn = setOf("youtube")
 
     /** True when [now] holds a sign-in that wasn't there (or was different) when the sign-in screen opened. */
     fun isNewSignIn(site: Site, before: String?, now: String?): Boolean {

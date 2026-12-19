@@ -526,3 +526,16 @@ class ChromeLookTest {
         assertEquals(c, ChromeLook.userAgent(c))
     }
 }
+
+class CookieImportTest {
+    @Test fun readsYoutubeCookiesFromAnExport() {
+        val txt = "# Netscape HTTP Cookie File\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t1800000000\tLOGIN_INFO\tAFmmF2s\n" +
+            "#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1800000000\t__Secure-3PSID\tg.a000\n" +
+            ".google.com\tTRUE\t/\tTRUE\t1800000000\tSID\tother\n"
+        val h = CookieImport.header(txt, ".youtube.com")!!
+        assertEquals("LOGIN_INFO=AFmmF2s; __Secure-3PSID=g.a000", h)
+        assertEquals("AFmmF2s", NetscapeCookies.value(h, "LOGIN_INFO"))
+        assertNull(CookieImport.header(txt, ".tiktok.com"))
+    }
+}

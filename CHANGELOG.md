@@ -2,9 +2,13 @@
 
 ## 1.4 (in testing)
 
+**Test 2:**
+- **YouTube sign-in is now an import.** Google refuses to sign in inside any app's browser ("This browser or app may not be secure"), so Settings → Accounts → YouTube → **Import** takes a cookies.txt file saved from a computer browser where you're signed in to YouTube
+- YouTube's "confirm you're not a bot" message now says what it means (YouTube is refusing that internet connection for a while) and suggests mobile data
+
 **Test 1:**
 - **Fixed: YouTube "downloads" of about 158 KB.** When YouTube refused the engine, Grabbit fell back to the page's preview, which on YouTube is a player page and the cover picture, and saved that as the video. On YouTube and other big video sites that fallback is gone; you get YouTube's real answer instead
-- **YouTube sign-in** (Settings → Accounts). YouTube asks some internet connections to "confirm you're not a bot" for a while; signed in, Grabbit downloads with your account. It signs in through Google's computer website, like Instagram
+- YouTube sign-in through Google's website (replaced in test 2: Google refuses it)
 - **Download again** button on every finished download: looks the link up again so you can pick the quality and download it fresh
 
 ## 1.3 — 2026-12-15

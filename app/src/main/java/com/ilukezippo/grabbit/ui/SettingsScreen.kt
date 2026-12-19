@@ -121,6 +121,17 @@ fun SettingsScreen() {
             }
         }
 
+        var importFor by remember { mutableStateOf<String?>(null) }
+        val cookieFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+            val site = importFor?.let { Sites.byId(it) }
+            if (uri == null || site == null) return@rememberLauncherForActivityResult
+            val text = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }.getOrNull().orEmpty()
+            val header = site.domains.firstNotNullOfOrNull { com.ilukezippo.grabbit.core.CookieImport.header(text, it) }
+            if (header != null && com.ilukezippo.grabbit.core.NetscapeCookies.value(header, site.sessionCookie) != null) {
+                SiteSessions.save(ctx, site, header); accountsVersion++
+                android.widget.Toast.makeText(ctx, ctx.getString(R.string.import_cookies_done, site.name), android.widget.Toast.LENGTH_SHORT).show()
+            } else android.widget.Toast.makeText(ctx, ctx.getString(R.string.import_cookies_none, site.name), android.widget.Toast.LENGTH_LONG).show()
+        }
         Section(Icons.Rounded.ManageAccounts, stringResource(R.string.set_accounts)) {
             Text(stringResource(R.string.accounts_desc), color = G.muted, fontSize = 13.sp)
             key(accountsVersion) {
@@ -134,8 +145,10 @@ fun SettingsScreen() {
                             Text(stringResource(if (signedIn) R.string.ig_connected else R.string.not_signed_in), color = G.muted, fontSize = 12.sp)
                         }
                         if (signedIn) TextButton({ SiteSessions.signOut(ctx, site); accountsVersion++ }) { Text(stringResource(R.string.ig_logout), color = G.red) }
+                        else if (site.id in Sites.fileSignIn) TextButton({ importFor = site.id; cookieFile.launch(arrayOf("text/*", "application/octet-stream", "*/*")) }) { Text(stringResource(R.string.import_cookies)) }
                         else TextButton({ siteLogin.launch(SiteLoginActivity.intent(ctx, site.id)) }) { Text(stringResource(R.string.sign_in)) }
                     }
+                    if (site.id in Sites.fileSignIn && !signedIn) Text(stringResource(R.string.import_cookies_hint), color = G.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 34.dp))
                 }
             }
         }
