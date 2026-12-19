@@ -19,9 +19,9 @@ android {
         applicationId = "com.ilukezippo.grabbit"
         minSdk = 24
         targetSdk = 35
-        versionCode = 28
-        versionName = "1.3"
-        if (project.hasProperty("emulatorTest")) versionNameSuffix = "-emu17"
+        versionCode = 29
+        versionName = "1.4-test1"
+        if (project.hasProperty("emulatorTest")) versionNameSuffix = "-emu18"
     }
 
     signingConfigs {

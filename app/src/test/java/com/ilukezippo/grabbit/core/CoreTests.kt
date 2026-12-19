@@ -234,7 +234,7 @@ class SitesTest {
         assertEquals("facebook", Sites.forUrl("https://fb.watch/abc/")?.id)
         assertEquals("facebook", Sites.forUrl("https://m.facebook.com/watch?v=1")?.id)
         assertEquals("tiktok", Sites.forUrl("https://vm.tiktok.com/ZS123/")?.id)
-        assertNull(Sites.forUrl("https://www.youtube.com/watch?v=1"))
+        assertEquals("youtube", Sites.forUrl("https://www.youtube.com/watch?v=1")?.id)
         assertNull(Sites.forUrl("https://notreddit.com/x"))
     }
 

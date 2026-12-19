@@ -40,4 +40,26 @@ class XAndFacebookTest {
         assertEquals("1y77nx4", RedditLink.idIn("https://www.reddit.com/user/No-Damage871/comments/1y77nx4/title/?share_id=x"))
         assertEquals(RedditLink.Post("1y77nx4"), RedditLink.parse("https://www.reddit.com/u/someone/comments/1y77nx4/"))
     }
+
+    /** YouTube's page preview: a player page and a cover picture, never the video (saved 158 KB "videos"). */
+    @Test fun youtubePlayerPageIsNotADownload() {
+        val html = """<meta property="og:type" content="video.other"><meta property="og:image" content="https://i.ytimg.com/vi/abc/maxresdefault.jpg">
+            <meta property="og:video:url" content="https://www.youtube.com/embed/abc"><meta property="og:video:type" content="text/html">"""
+        assertNull(Fallbacks.openGraph("https://www.youtube.com/watch?v=abc", html))
+        assertTrue(Fallbacks.isBigVideoSite("https://www.youtube.com/shorts/abc"))
+        assertTrue(Fallbacks.isBigVideoSite("https://youtu.be/abc"))
+        assertFalse(Fallbacks.isBigVideoSite("https://example.com/video"))
+    }
+
+    @Test fun realVideoFilesInPagePreviewsStillWork() {
+        val html = """<meta property="og:type" content="video.other"><meta property="og:video" content="https://cdn.example.com/clip.mp4"><meta property="og:image" content="https://cdn.example.com/c.jpg">"""
+        assertEquals("https://cdn.example.com/clip.mp4", Fallbacks.openGraph("https://example.com/v/1", html)!!.direct.single().url)
+    }
+
+    @Test fun youtubeBotCheckAsksForYoutubeSignIn() {
+        val m = "ERROR: [youtube] jNQXAC9IVRw: Sign in to confirm you’re not a bot. This helps protect our community."
+        assertTrue(com.ilukezippo.grabbit.core.Sites.isLoginError(m))
+        assertEquals("youtube", com.ilukezippo.grabbit.core.Sites.forUrl("https://www.youtube.com/watch?v=jNQXAC9IVRw")?.id)
+        assertEquals("youtube", com.ilukezippo.grabbit.core.Sites.forUrl("https://youtu.be/jNQXAC9IVRw")?.id)
+    }
 }

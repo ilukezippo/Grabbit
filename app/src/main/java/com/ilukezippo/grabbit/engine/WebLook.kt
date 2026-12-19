@@ -28,6 +28,7 @@ object WebLook {
     }
 
     val INSTAGRAM_ORIGINS = setOf("https://www.instagram.com", "https://instagram.com")
+    val DESKTOP_SIGN_IN_ORIGINS = INSTAGRAM_ORIGINS + setOf("https://accounts.google.com", "https://www.youtube.com", "https://m.youtube.com")
 
     fun isInstagram(url: String) = Regex("""^https?://([a-z0-9-]+\.)*instagram\.com(/|$)""", RegexOption.IGNORE_CASE).containsMatchIn(url)
 

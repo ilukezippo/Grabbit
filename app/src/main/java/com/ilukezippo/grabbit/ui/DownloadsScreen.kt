@@ -227,6 +227,9 @@ private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, tint: 
 }
 
 @OptIn(ExperimentalFoundationApi::class)
+/** Opens the Grab tab with a link and looks it up again (set by the app's screen host). */
+val LocalRedownload = androidx.compose.runtime.staticCompositionLocalOf<(String) -> Unit> { {} }
+
 @Composable
 private fun TaskRow(t: DownloadTask, editing: Boolean, selected: Boolean, onToggle: () -> Unit, onLongPress: () -> Unit) {
     val ctx = LocalContext.current
@@ -283,7 +286,12 @@ private fun TaskRow(t: DownloadTask, editing: Boolean, selected: Boolean, onTogg
                 Status.QUEUED -> Action(Icons.Rounded.Close, stringResource(R.string.cancel)) { Downloads.stop(t.id) }
                 Status.RUNNING -> if (t.spec.isLive) Action(Icons.Rounded.Stop, stringResource(R.string.stop_save)) { Downloads.stop(t.id) }
                     else Action(Icons.Rounded.Close, stringResource(R.string.cancel)) { Downloads.stop(t.id) }
-                Status.DONE -> Action(Icons.Rounded.Share, stringResource(R.string.share)) { shareFiles(ctx, t.files) }
+                Status.DONE -> {
+                    val again = LocalRedownload.current
+                    if (t.spec.convertFrom == null && t.spec.url.startsWith("http"))
+                        Action(Icons.Rounded.Refresh, stringResource(R.string.download_again)) { again(t.spec.url) }
+                    Action(Icons.Rounded.Share, stringResource(R.string.share)) { shareFiles(ctx, t.files) }
+                }
                 Status.FAILED, Status.CANCELED ->
                     if (t.spec.choice != null || t.spec.direct.isNotEmpty() || t.spec.convertTo != null)
                         Action(Icons.Rounded.Refresh, stringResource(R.string.retry)) { Downloads.retry(ctx, t.id) }

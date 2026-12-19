@@ -58,7 +58,9 @@ object Fallbacks {
             if (content.startsWith("http")) found.putIfAbsent(content, m.groupValues[1].contains("video", true))
         }
         if (found.isEmpty()) return null
-        val vids = found.filterValues { it }.keys
+        // og:video is often a player page (text/html, /embed/), not a file: only real media counts.
+        val htmlPlayer = Regex("""<meta[^>]+property=["']og:video:type["'][^>]+content=["']text/html""", RegexOption.IGNORE_CASE).containsMatchIn(html)
+        val vids = found.filterValues { it }.keys.filter { isMediaUrl(it) || (!htmlPlayer && !isPlayerPage(it)) }
         val videoPage = typeRegex.find(html)?.groupValues?.get(1)?.startsWith("video", ignoreCase = true) == true
         if (videoPage && vids.isEmpty()) return null
         val items = if (vids.isNotEmpty()) listOf(DirectItem(vids.first(), true, found.filterValues { !it }.keys.firstOrNull()))
@@ -66,6 +68,13 @@ object Fallbacks {
         val title = titleRegex.find(html)?.groupValues?.get(1) ?: url.substringAfter("://").substringBefore('/')
         return MediaInfo(url, title.take(80), items.first().thumb, 0, null, "Web", emptyList(), false, 1, items)
     }
+
+    private val mediaExt = Regex("""\.(mp4|m4v|mov|webm|mkv|m3u8|mpd|mp3|m4a)(\?|$)""", RegexOption.IGNORE_CASE)
+    fun isMediaUrl(u: String) = mediaExt.containsMatchIn(u.substringBefore('#'))
+    fun isPlayerPage(u: String) = Regex("""/(embed|player|v)/|youtube\.com|youtu\.be|vimeo\.com/video|dailymotion\.com/embed""", RegexOption.IGNORE_CASE).containsMatchIn(u)
+
+    /** Sites yt-dlp knows well; if it fails there, the page preview is never the answer. */
+    fun isBigVideoSite(url: String) = Regex("""^https?://([a-z0-9-]+\.)*(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|twitch\.tv|tiktok\.com|soundcloud\.com)(/|$)""", RegexOption.IGNORE_CASE).containsMatchIn(url)
 
     fun isFacebook(url: String) = Regex("""^https?://([a-z0-9-]+\.)*(facebook\.com|fb\.watch|fb\.com)/""", RegexOption.IGNORE_CASE).containsMatchIn(url)
 

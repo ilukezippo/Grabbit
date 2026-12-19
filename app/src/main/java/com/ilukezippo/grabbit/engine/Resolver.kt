@@ -74,7 +74,9 @@ object Resolver {
                 runCatching { Fallbacks.openGraphInBrowser(ctx, "https://www.facebook.com/$id") }.getOrNull()?.let { return@withContext it.copy(url = url) }
             }
         }
-        if (ig == null && !isX) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
+        // The page preview is only a last resort for small sites: on YouTube, X and the like it is the
+        // cover picture or a player page, never the video (YouTube "downloads" came out as 158 KB pages).
+        if (ig == null && !isX && !Fallbacks.isBigVideoSite(url)) runCatching { Fallbacks.openGraph(url) }.getOrNull()?.let { return@withContext it }
 
         if (ig != null && igError != null) throw ResolveException(igMessage(ctx, igError, null), "instagram".takeIf { needsSignIn(igError) },
             (ig as? IgTarget.Post)?.shortcode?.takeIf { !needsSignIn(igError) })
@@ -90,6 +92,7 @@ object Resolver {
             val site = Sites.forUrl(url)
             if (site == null) throw ResolveException(ctx.getString(R.string.err_needs_login_generic))
             if (SiteSessions.isSignedIn(ctx, site)) throw ResolveException(ctx.getString(R.string.err_still_blocked, site.name))
+            if (site.id == "youtube") throw ResolveException(ctx.getString(R.string.err_youtube_bot), site.id)
             throw ResolveException(ctx.getString(R.string.err_needs_login, site.name), site.id)
         }
         if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST && Fallbacks.isFacebook(url)) throw ResolveException(cleanError(raw) + "\n\nFB: " + Fallbacks.fbNote)

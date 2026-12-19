@@ -42,7 +42,8 @@ fun AppScaffold(vm: GrabViewModel, current: Int, onTab: (Int) -> Unit) {
             Box(Modifier.padding(pad).statusBarsPadding()) {
                 when (current) {
                     0 -> HomeScreen(vm) { onTab(1) }
-                    1 -> DownloadsScreen()
+                    1 -> androidx.compose.runtime.CompositionLocalProvider(
+                        LocalRedownload provides { url -> onTab(0); vm.input.value = url; vm.grab(url) }) { DownloadsScreen() }
                     2 -> ToolsScreen()
                     else -> SettingsScreen()
                 }
