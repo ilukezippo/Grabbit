@@ -57,16 +57,39 @@ object Engine {
         addOption("--no-warnings")
     }
 
+    /** YouTube is refusing the request as a suspected bot (a flagged connection). */
+    fun isYoutubeBotCheck(message: String?): Boolean {
+        val m = message?.lowercase() ?: return false
+        return "confirm you" in m && "not a bot" in m || "sign in to confirm" in m
+    }
+
+    /**
+     * Grabbit's own proof-of-origin token for YouTube, when it's needed and the user isn't signed in
+     * to YouTube (a sign-in works on its own). [force] generates one; otherwise only a cached one is used.
+     */
+    suspend fun youtubePot(ctx: Context, url: String, force: Boolean): String? {
+        if (!YoutubePoToken.isYoutube(url)) return null
+        if (com.ilukezippo.grabbit.core.Sites.byId("youtube")?.let { com.ilukezippo.grabbit.accounts.SiteSessions.isSignedIn(ctx, it) } == true) return null
+        val t = if (force) YoutubePoToken.get(ctx) else YoutubePoToken.peek()
+        return t?.let { YoutubePoToken.extractorArgs(it) }
+    }
+
     suspend fun info(ctx: Context, url: String): MediaInfo = withContext(Dispatchers.IO) {
         awaitReady()
-        val req = baseRequest(ctx, url).apply {
-            addOption("-J")
-            addOption("--flat-playlist")
-            addOption("--no-playlist")
-            addOption("--skip-download")
+        fun run(pot: String?): MediaInfo {
+            val req = baseRequest(ctx, url).apply {
+                addOption("-J"); addOption("--flat-playlist"); addOption("--no-playlist"); addOption("--skip-download")
+                pot?.let { addOption("--extractor-args", it) }
+            }
+            val resp = YoutubeDL.getInstance().execute(req, null, null)
+            return MediaInfo.fromJson(JSONObject(resp.out.trim().lines().last { it.startsWith("{") }), url)
         }
-        val resp = YoutubeDL.getInstance().execute(req, null, null)
-        MediaInfo.fromJson(JSONObject(resp.out.trim().lines().last { it.startsWith("{") }), url)
+        try {
+            run(youtubePot(ctx, url, force = false))
+        } catch (e: Throwable) {
+            val pot = if (isYoutubeBotCheck(e.message)) youtubePot(ctx, url, force = true) else null
+            if (pot != null) run(pot) else throw e
+        }
     }
 
     private val updating = kotlinx.coroutines.sync.Mutex()

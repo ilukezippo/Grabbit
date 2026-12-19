@@ -211,37 +211,47 @@ object Downloads {
         }
     }
 
-    private suspend fun fetchWithYtDlp(app: GrabbitApp, task: DownloadTask, tmp: File): List<File> = try {
-        fetchWithYtDlpFastOrPlain(app, task, tmp)
-    } catch (e: Throwable) {
+    private suspend fun fetchWithYtDlp(app: GrabbitApp, task: DownloadTask, tmp: File): List<File> {
+      return try {
+        fetchWithYtDlpFastOrPlain(app, task, tmp, Engine.youtubePot(app, task.spec.url, force = false))
+      } catch (e: Throwable) {
+        if (e is YoutubeDL.CanceledException || e is kotlinx.coroutines.CancellationException || find(task.id)?.status == Status.CANCELED) throw e
+        // YouTube is refusing this connection as a bot: get Grabbit's proof-of-origin token and retry.
+        if (Engine.isYoutubeBotCheck(e.message)) {
+            val pot = Engine.youtubePot(app, task.spec.url, force = true) ?: throw e
+            tmp.listFiles()?.forEach { it.deleteRecursively() }
+            set(task.id) { it.copy(progress = -1f, detail = "") }
+            return fetchWithYtDlpFastOrPlain(app, task, tmp, pot)
+        }
         // The site refused the engine (e.g. YouTube's HTTP 403 for an old yt-dlp): update it and try once more.
         val prefs = com.ilukezippo.grabbit.ui.Prefs(app)
-        if (e is YoutubeDL.CanceledException || e is kotlinx.coroutines.CancellationException || find(task.id)?.status == Status.CANCELED ||
-            !com.ilukezippo.grabbit.core.EnginePolicy.retryAfterUpdate(e.message, prefs.engineUpdatedAt, System.currentTimeMillis())) throw e
+        if (!com.ilukezippo.grabbit.core.EnginePolicy.retryAfterUpdate(e.message, prefs.engineUpdatedAt, System.currentTimeMillis())) throw e
         set(task.id) { it.copy(progress = -1f, detail = app.getString(com.ilukezippo.grabbit.R.string.updating_engine)) }
         Engine.update(app)
         tmp.listFiles()?.forEach { it.deleteRecursively() }
         set(task.id) { it.copy(progress = -1f, detail = "") }
-        fetchWithYtDlpFastOrPlain(app, task, tmp)
+        fetchWithYtDlpFastOrPlain(app, task, tmp, Engine.youtubePot(app, task.spec.url, force = false))
+      }
     }
 
-    private suspend fun fetchWithYtDlpFastOrPlain(app: GrabbitApp, task: DownloadTask, tmp: File): List<File> {
+    private suspend fun fetchWithYtDlpFastOrPlain(app: GrabbitApp, task: DownloadTask, tmp: File, pot: String? = null): List<File> {
         val fast = com.ilukezippo.grabbit.ui.Prefs(app).fastDownloads && !task.spec.isLive
         return try {
-            fetchWithYtDlp(app, task, tmp, fast)
+            fetchWithYtDlp(app, task, tmp, fast, pot)
         } catch (e: Throwable) {
             // If the fast way fails for this site, try once more the plain way before giving up.
             if (!fast || e is YoutubeDL.CanceledException || e is kotlinx.coroutines.CancellationException || find(task.id)?.status == Status.CANCELED) throw e
             tmp.listFiles()?.forEach { it.deleteRecursively() }
             set(task.id) { it.copy(progress = -1f, detail = "") }
-            fetchWithYtDlp(app, task, tmp, fast = false)
+            fetchWithYtDlp(app, task, tmp, fast = false, pot = pot)
         }
     }
 
-    private suspend fun fetchWithYtDlp(app: GrabbitApp, task: DownloadTask, tmp: File, fast: Boolean): List<File> {
+    private suspend fun fetchWithYtDlp(app: GrabbitApp, task: DownloadTask, tmp: File, fast: Boolean, pot: String? = null): List<File> {
         Engine.awaitReady()
         val spec = task.spec
         val req = Engine.baseRequest(app, spec.url).apply {
+            pot?.let { addOption("--extractor-args", it) }
             addOption("-o", File(tmp, com.ilukezippo.grabbit.core.FileNames.ytDlpTemplate(spec.title)).absolutePath)
             addOption("--no-playlist")
             addOption("--embed-metadata")

@@ -63,3 +63,25 @@ class XAndFacebookTest {
         assertEquals("youtube", com.ilukezippo.grabbit.core.Sites.forUrl("https://youtu.be/jNQXAC9IVRw")?.id)
     }
 }
+
+class YoutubePoTokenTest {
+    @Test fun detectsYoutube() {
+        assertTrue(YoutubePoToken.isYoutube("https://www.youtube.com/watch?v=abc"))
+        assertTrue(YoutubePoToken.isYoutube("https://youtu.be/abc"))
+        assertTrue(YoutubePoToken.isYoutube("https://m.youtube.com/shorts/abc"))
+        assertFalse(YoutubePoToken.isYoutube("https://notyoutube.com/x"))
+        assertFalse(YoutubePoToken.isYoutube("https://vimeo.com/1"))
+    }
+    @Test fun extractorArgsBindTokenToVisitorDataForBothContexts() {
+        val a = YoutubePoToken.extractorArgs(YoutubePoToken.Token("TOK", "VD", 0))
+        assertTrue(a.contains("player_client=web"))
+        assertTrue(a.contains("visitor_data=VD"))
+        assertTrue(a.contains("po_token=web.gvs+TOK,web.player+TOK"))
+    }
+    @Test fun botCheckMessages() {
+        assertTrue(Engine.isYoutubeBotCheck("ERROR: [youtube] x: Sign in to confirm you're not a bot. This helps protect our community."))
+        assertTrue(Engine.isYoutubeBotCheck("Please confirm you're not a bot"))
+        assertFalse(Engine.isYoutubeBotCheck("HTTP Error 403: Forbidden"))
+        assertFalse(Engine.isYoutubeBotCheck(null))
+    }
+}

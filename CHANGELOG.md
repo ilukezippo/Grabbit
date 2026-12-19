@@ -2,6 +2,9 @@
 
 ## 1.4 (in testing)
 
+**Test 3:**
+- **YouTube on flagged connections, without signing in.** When YouTube answers "Sign in to confirm you're not a bot", Grabbit now makes its own "proof of origin" token in a hidden browser on a real youtube.com page (using the open-source bgutils-js) and retries with it — the same kind of proof a normal browser sends. It's Grabbit's own token from your device, not borrowed from any other app. If YouTube still refuses, the message points to mobile data or the sign-in import
+
 **Test 2:**
 - **YouTube sign-in is now an import.** Google refuses to sign in inside any app's browser ("This browser or app may not be secure"), so Settings → Accounts → YouTube → **Import** takes a cookies.txt file saved from a computer browser where you're signed in to YouTube
 - YouTube's "confirm you're not a bot" message now says what it means (YouTube is refusing that internet connection for a while) and suggests mobile data

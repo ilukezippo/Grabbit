@@ -207,7 +207,7 @@
     <string name="err_reddit_blocked">Reddit is refusing this post to visitors who aren\'t signed in. Sign in to Reddit once and Grabbit will try again. If it still fails, please send a screenshot of this message.</string>
     <string name="err_refused">The site refused the download (HTTP %d). Try again in a minute; if it keeps happening, sign in to the site in Settings → Accounts.</string>
     <string name="download_again">Download again</string>
-    <string name="err_youtube_bot">YouTube is refusing your internet connection for now ("confirm you\'re not a bot"). It does this to some connections for a while. Try on mobile data, or import your YouTube sign-in in Settings → Accounts.</string>
+    <string name="err_youtube_bot">Grabbit tried its proof-of-origin token and YouTube still refused this internet connection ("confirm you\'re not a bot"). It does this to some connections for a while. Try mobile data, or import your YouTube sign-in in Settings → Accounts.</string>
     <string name="import_cookies">Import</string>
     <string name="import_cookies_hint">Google doesn\'t allow signing in inside apps. On a computer, sign in to YouTube in Chrome, save its cookies as cookies.txt (e.g. with the "Get cookies.txt LOCALLY" extension), then import that file here.</string>
     <string name="import_cookies_done">Signed in to %s</string>

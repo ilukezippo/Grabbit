@@ -180,6 +180,7 @@ fun SettingsScreen() {
             val v = (engine as? EngineState.Ready)?.version ?: "…"
             Text(stringResource(R.string.engine_version, v.removePrefix("yt-dlp").trim()), fontSize = 14.sp)
             if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST) Text("16K: " + Engine.pageFixNote, color = G.muted, fontSize = 12.sp)
+            if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST) Text("POT: " + (com.ilukezippo.grabbit.engine.YoutubePoToken.lastOk ?: com.ilukezippo.grabbit.engine.YoutubePoToken.lastError ?: "—"), color = G.muted, fontSize = 12.sp)
             Text(stringResource(R.string.engine_update_hint), color = G.muted, fontSize = 13.sp)
             OutlinedButton({
                 updating = true; updateMsg = null
