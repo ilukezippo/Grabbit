@@ -2,6 +2,9 @@
 
 ## 1.4 (in testing)
 
+**Test 5:**
+- **Fixed: "CANNOT LINK EXECUTABLE … libandroid-support.so not found".** The engine unpacks its Python files once and never checks them again, so if one went missing every download failed. Grabbit now checks those files when it starts and unpacks them again if one is missing, and if a download still hits this error it repairs the engine and retries once by itself
+
 **Test 4:**
 - **Fixed: Grabbit's YouTube token was never made.** youtube.com's page security ("Trusted Types") blocked the token script ("Evaluating a string as JavaScript violates this document's Trusted Type assignment requirements"). Grabbit now allows it in its own hidden browser. Checked on the emulator: the token is made ("POT: ok", valid 12 hours). On a connection YouTube has flagged, YouTube can still refuse even with a valid token; mobile data or the sign-in import work there
 

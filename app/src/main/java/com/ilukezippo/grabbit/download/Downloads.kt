@@ -216,6 +216,13 @@ object Downloads {
         fetchWithYtDlpFastOrPlain(app, task, tmp, Engine.youtubePot(app, task.spec.url, force = false))
       } catch (e: Throwable) {
         if (e is YoutubeDL.CanceledException || e is kotlinx.coroutines.CancellationException || find(task.id)?.status == Status.CANCELED) throw e
+        // The engine's unpacked files are damaged: unpack them again and retry once.
+        if (Engine.isBrokenEngine(e.message)) {
+            Engine.repairPython(app)
+            tmp.listFiles()?.forEach { it.deleteRecursively() }
+            set(task.id) { it.copy(progress = -1f, detail = "") }
+            return fetchWithYtDlpFastOrPlain(app, task, tmp, Engine.youtubePot(app, task.spec.url, force = false))
+        }
         // YouTube is refusing this connection as a bot: get Grabbit's proof-of-origin token and retry.
         if (Engine.isYoutubeBotCheck(e.message)) {
             val pot = Engine.youtubePot(app, task.spec.url, force = true) ?: throw e

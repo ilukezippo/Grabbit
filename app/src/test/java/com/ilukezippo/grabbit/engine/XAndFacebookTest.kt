@@ -85,3 +85,12 @@ class YoutubePoTokenTest {
         assertFalse(Engine.isYoutubeBotCheck(null))
     }
 }
+
+class BrokenEngineTest {
+    @Test fun recognisesDamagedEngine() {
+        val m = "CANNOT LINK EXECUTABLE \"/data/app/~~x==/com.ilukezippo.grabbit-y==/lib/arm64/libpython.so\": library \"libandroid-support.so\" not found: needed by main executable"
+        assertTrue(Engine.isBrokenEngine(m))
+        assertFalse(Engine.isBrokenEngine("ERROR: [youtube] x: Sign in to confirm you're not a bot"))
+        assertFalse(Engine.isBrokenEngine(null))
+    }
+}

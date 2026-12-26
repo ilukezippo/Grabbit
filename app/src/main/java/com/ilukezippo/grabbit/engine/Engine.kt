@@ -29,8 +29,35 @@ object Engine {
     @Volatile var aria2Ready = false
         private set
 
+    private fun pythonDir(ctx: Context) = File(ctx.noBackupFilesDir, "youtubedl-android/packages/python")
+
+    /** Files the engine can't start without ("CANNOT LINK EXECUTABLE … libandroid-support.so not found"). */
+    private val pythonEssentials = listOf("usr/lib/libandroid-support.so", "usr/lib/libffi.so", "usr/lib/libssl.so.3", "usr/lib/libsqlite3.so.3.50.4")
+
+    /** The unpacked engine exists but is missing a file it needs. The library never re-checks it by itself. */
+    fun pythonBroken(ctx: Context): Boolean {
+        val d = pythonDir(ctx)
+        return d.isDirectory && pythonEssentials.any { !File(d, it).exists() }
+    }
+
+    /** Unpacks the engine's Python again from the app (a few seconds). */
+    fun repairPython(ctx: Context) {
+        val d = pythonDir(ctx)
+        d.deleteRecursively()
+        YoutubeDL.getInstance().initPython(ctx, d)
+        lastRepair = "repaired at " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
+    }
+
+    /** True when an engine run failed because its unpacked files are damaged. */
+    fun isBrokenEngine(message: String?) = message?.contains("CANNOT LINK EXECUTABLE") == true
+
+    @Volatile var lastRepair = ""
+        private set
+
     fun init(ctx: Context) {
         _state.value = try {
+            // A damaged unpacked engine is deleted first; init then unpacks it fresh.
+            if (pythonBroken(ctx)) { pythonDir(ctx).deleteRecursively(); lastRepair = "repaired at start" }
             YoutubeDL.getInstance().init(ctx)
             FFmpeg.getInstance().init(ctx)
             pageFixNote = runCatching { fixFfmpegForBigPages(ctx) }.getOrElse { "error: ${it.message ?: it}" }
@@ -87,6 +114,7 @@ object Engine {
         try {
             run(youtubePot(ctx, url, force = false))
         } catch (e: Throwable) {
+            if (isBrokenEngine(e.message)) { repairPython(ctx); return@withContext run(youtubePot(ctx, url, force = false)) }
             val pot = if (isYoutubeBotCheck(e.message)) youtubePot(ctx, url, force = true) else null
             if (pot != null) run(pot) else throw e
         }
