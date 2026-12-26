@@ -48,6 +48,18 @@ object Engine {
         lastRepair = "repaired at " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
     }
 
+    /** What the phone shows about the unpacked engine, added to this error so it can be diagnosed. */
+    fun pythonDiag(ctx: Context): String {
+        val d = pythonDir(ctx)
+        val lib = File(d, "usr/lib/libandroid-support.so")
+        val libDir = File(d, "usr/lib")
+        val free = runCatching { ctx.noBackupFilesDir.usableSpace / (1024 * 1024) }.getOrDefault(-1)
+        val canRead = runCatching { lib.inputStream().use { it.read() >= 0 } }.getOrDefault(false)
+        return "diag: lib=" + (if (lib.exists()) "${lib.length()}B read=$canRead" else "missing") +
+            " libs=" + (libDir.list()?.size ?: -1) + " free=${free}MB android=${android.os.Build.VERSION.SDK_INT}" +
+            " ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} repair=$lastRepair"
+    }
+
     /** True when an engine run failed because its unpacked files are damaged. */
     fun isBrokenEngine(message: String?) = message?.contains("CANNOT LINK EXECUTABLE") == true
 
@@ -114,7 +126,11 @@ object Engine {
         try {
             run(youtubePot(ctx, url, force = false))
         } catch (e: Throwable) {
-            if (isBrokenEngine(e.message)) { repairPython(ctx); return@withContext run(youtubePot(ctx, url, force = false)) }
+            if (isBrokenEngine(e.message)) {
+                repairPython(ctx)
+                return@withContext try { run(youtubePot(ctx, url, force = false)) }
+                catch (e2: Throwable) { throw IllegalStateException((e2.message ?: "") + "\n" + pythonDiag(ctx), e2) }
+            }
             val pot = if (isYoutubeBotCheck(e.message)) youtubePot(ctx, url, force = true) else null
             if (pot != null) run(pot) else throw e
         }

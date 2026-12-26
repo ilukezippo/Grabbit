@@ -116,7 +116,10 @@ object Resolver {
         else -> ctx.getString(R.string.err_ig_failed, (e?.message ?: "").take(160))
     }
 
-    private fun cleanError(msg: String): String =
-        msg.lines().firstOrNull { it.contains("ERROR") }?.substringAfter("ERROR:")?.trim()?.take(200)
+    private fun cleanError(msg: String): String {
+        val main = msg.lines().firstOrNull { it.contains("ERROR") }?.substringAfter("ERROR:")?.trim()?.take(200)
             ?: msg.lines().first().take(200)
+        val diag = msg.lines().firstOrNull { it.startsWith("diag:") }
+        return if (diag != null) main + "\n\n" + diag else main
+    }
 }

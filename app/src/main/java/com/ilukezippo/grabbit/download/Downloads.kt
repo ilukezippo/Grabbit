@@ -199,7 +199,9 @@ object Downloads {
             } else if (find(id)?.status != Status.CANCELED) {
                 val msg = (e.message ?: e.toString()).lines().firstOrNull { "ERROR" in it }?.substringAfter("ERROR:")?.trim()
                     ?: e.message?.lines()?.firstOrNull() ?: e.toString()
-                val full = if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST) (e.message ?: e.toString()).takeLast(900) else msg.take(240)
+                val diag = e.message?.lines()?.firstOrNull { it.startsWith("diag:") }
+                val full = if (com.ilukezippo.grabbit.BuildConfig.EMULATOR_TEST) (e.message ?: e.toString()).takeLast(900)
+                    else msg.take(240) + (diag?.let { "\n\n$it" } ?: "")
                 set(id) { it.copy(status = Status.FAILED, error = full) }
                 Notifications.done(app, id, task.spec.title, null, failed = true)
             }
@@ -221,7 +223,8 @@ object Downloads {
             Engine.repairPython(app)
             tmp.listFiles()?.forEach { it.deleteRecursively() }
             set(task.id) { it.copy(progress = -1f, detail = "") }
-            return fetchWithYtDlpFastOrPlain(app, task, tmp, Engine.youtubePot(app, task.spec.url, force = false))
+            return try { fetchWithYtDlpFastOrPlain(app, task, tmp, Engine.youtubePot(app, task.spec.url, force = false)) }
+            catch (e2: Throwable) { throw IllegalStateException((e2.message ?: "") + "\n" + Engine.pythonDiag(app), e2) }
         }
         // YouTube is refusing this connection as a bot: get Grabbit's proof-of-origin token and retry.
         if (Engine.isYoutubeBotCheck(e.message)) {
