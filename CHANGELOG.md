@@ -2,6 +2,9 @@
 
 ## 1.4 (in testing)
 
+**Test 4:**
+- **Fixed: Grabbit's YouTube token was never made.** youtube.com's page security ("Trusted Types") blocked the token script ("Evaluating a string as JavaScript violates this document's Trusted Type assignment requirements"). Grabbit now allows it in its own hidden browser. Checked on the emulator: the token is made ("POT: ok", valid 12 hours). On a connection YouTube has flagged, YouTube can still refuse even with a valid token; mobile data or the sign-in import work there
+
 **Test 3:**
 - **YouTube on flagged connections, without signing in.** When YouTube answers "Sign in to confirm you're not a bot", Grabbit now makes its own "proof of origin" token in a hidden browser on a real youtube.com page (using the open-source bgutils-js) and retries with it — the same kind of proof a normal browser sends. It's Grabbit's own token from your device, not borrowed from any other app. If YouTube still refuses, the message points to mobile data or the sign-in import
 

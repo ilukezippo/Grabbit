@@ -27,6 +27,9 @@ import org.json.JSONObject
 object YoutubePoToken {
     data class Token(val poToken: String, val visitorData: String, val expiresAt: Long)
 
+    private const val TRUSTED_TYPES_SHIM =
+        "(function(){try{if(window.trustedTypes&&trustedTypes.createPolicy){trustedTypes.createPolicy('default',{createScript:function(s){return s},createScriptURL:function(s){return s},createHTML:function(s){return s}});}}catch(e){}})();"
+
     private val lock = Mutex()
     @Volatile private var cached: Token? = null
     /** When the last attempt failed, don't hammer YouTube; wait before trying again. */
@@ -74,6 +77,12 @@ object YoutubePoToken {
         v.settings.javaScriptEnabled = true
         v.settings.domStorageEnabled = true
         WebLook.asChrome(v)
+        // youtube.com uses Trusted Types, which blocks running the BotGuard interpreter via eval
+        // ("Evaluating a string as JavaScript violates this document's Trusted Type assignment
+        // requirements"). A permissive default policy, installed before the page's scripts, lets it run.
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) runCatching {
+            androidx.webkit.WebViewCompat.addDocumentStartJavaScript(v, TRUSTED_TYPES_SHIM, setOf("https://www.youtube.com", "https://m.youtube.com"))
+        }
         CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
         v.layout(0, 0, 1080, 2340)
         v.addJavascriptInterface(object {
